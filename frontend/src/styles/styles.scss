@@ -1,0 +1,9 @@
+@use 'tailwindcss';
+@use 'tokens';
+@use 'theme';
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}

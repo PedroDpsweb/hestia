@@ -1,0 +1,13 @@
+packages:
+  - '.'
+
+saveExact: true
+minimumReleaseAge: 4320
+engineStrict: true
+strictDepBuilds: true
+
+allowBuilds:
+  '@parcel/watcher': false
+  esbuild: false
+  lmdb: false
+  msgpackr-extract: false

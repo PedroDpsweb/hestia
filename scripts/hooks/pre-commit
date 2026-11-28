@@ -1,0 +1,11 @@
+#!/bin/sh
+# scripts/hooks/pre-commit — blocking spec checks + spec-first warning
+python3 scripts/check_specs.py || exit 1
+staged=$(git diff --cached --name-only)
+for slice in $(echo "$staged" | sed -n 's#^frontend/src/app/features/\([^/]*\)/.*#\1#p' | sort -u); do
+  spec="frontend/specs/features/$slice.md"
+  if [ -f "$spec" ] && ! echo "$staged" | grep -qx "$spec"; then
+    echo "warning: slice '$slice' changed but $spec did not"
+  fi
+done
+exit 0

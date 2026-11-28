@@ -1,0 +1,65 @@
+# Roadmap
+
+_Date: 2026-11-28_
+_Status: requires author review_
+
+Hestia turns a home's floor plan into the place where everything about the home lives: what
+is in each room, what the home costs, which contracts keep it running, and the papers that
+prove it — with indicators that make the whole picture readable at a glance. v1 serves one
+owner and one dwelling; the space tree is built to grow to a building and a town.
+
+Stack: Angular · NGXS · Angular Material · Tailwind · Transloco · Supabase · Vercel.
+
+| Phase | Area | State |
+|---|---|---|
+| 0 | Foundations | in review |
+| 1 | Sign-in and spaces | not started |
+| 2 | Floor plan and elements | not started |
+| 3 | Contracts and expenses | not started |
+| 4 | Documents | not started |
+| 5 | Indicators | not started |
+
+## Phase 0 — Foundations
+
+- [x] Repository, toolchain pins, security settings for the package manager
+- [x] Angular app scaffold with kernel (`app`, `supabase`, `auth`, `language`), shell, theme
+- [x] Lint with the slice-boundary rule, formatting, unit tests
+- [x] Database schema with RLS, reset and verification scripts
+- [x] Specs, agent files, spec checks and pre-commit hook
+- [ ] Supabase project created, Google provider enabled, schema applied, verification run
+- [ ] Vercel project created and first deploy
+
+## Phase 1 — Sign-in and spaces
+
+- [ ] Sign-in page and `authGuard` on the shell
+- [ ] Create the dwelling from its cadastral reference
+- [ ] Floors and rooms as a tree under the dwelling
+
+## Phase 2 — Floor plan and elements
+
+- [ ] Upload the nota simple or cadastral record as the plan's source
+- [ ] Place rooms and elements on the plan
+- [ ] Element types: light point (with bulb data), water point, shutoff valve, appliance
+
+## Phase 3 — Contracts and expenses
+
+- [ ] Contracts per space: insurance, electricity, gas, internet, water; renewal dates
+- [ ] Expenses per space and period, optionally under a contract; taxes such as the IBI
+
+## Phase 4 — Documents
+
+- [ ] Attach files to spaces, elements, contracts and expenses
+- [ ] Preview stored documents safely
+
+## Phase 5 — Indicators
+
+- [ ] Cost per space and period, by expense kind
+- [ ] Upcoming contract renewals
+- [ ] Element inventory per room
+
+## Future (out of v1)
+
+- Buildings and towns above dwellings
+- Shared access to a space (membership)
+- Renovations
+- Automation

@@ -1,0 +1,155 @@
+-- Hestia database. This file is the database: change it, then rebuild with reset.sql + schema.sql.
+-- Every table is owned by one user (user_id) and isolated by RLS. Composite foreign keys
+-- (child_id, user_id) make a row unable to point at another user's row, because foreign-key
+-- checks bypass RLS.
+
+begin;
+
+-- Spaces: a recursive tree (dwelling > floor > room).
+create table public.spaces (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  parent_id uuid,
+  kind text not null check (kind in ('dwelling', 'floor', 'room')),
+  name text not null check (length(trim(name)) > 0),
+  cadastral_reference text,
+  area_square_meters numeric(10, 2) check (area_square_meters > 0),
+  created_at timestamptz not null default now(),
+  unique (id, user_id),
+  foreign key (parent_id, user_id) references public.spaces (id, user_id) on delete cascade,
+  check (parent_id is null or parent_id <> id),
+  check ((kind = 'dwelling') = (parent_id is null))
+);
+create index spaces_user_id_idx on public.spaces (user_id);
+create index spaces_parent_id_idx on public.spaces (parent_id);
+
+-- Documents: files kept in the private "documents" storage bucket, attached to exactly one owner row.
+create table public.documents (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  title text not null check (length(trim(title)) > 0),
+  storage_path text not null unique,
+  mime_type text not null,
+  space_id uuid,
+  element_id uuid,
+  contract_id uuid,
+  expense_id uuid,
+  created_at timestamptz not null default now(),
+  unique (id, user_id),
+  check (num_nonnulls(space_id, element_id, contract_id, expense_id) = 1),
+  check (split_part(storage_path, '/', 1) = user_id::text)
+);
+create index documents_user_id_idx on public.documents (user_id);
+
+-- Floor plans: the source document of a space, on which rooms and elements are positioned.
+create table public.floor_plans (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  space_id uuid not null,
+  source_document_id uuid not null,
+  source_kind text not null check (source_kind in ('land_registry_note', 'cadastral_record', 'other')),
+  title text not null check (length(trim(title)) > 0),
+  created_at timestamptz not null default now(),
+  unique (id, user_id),
+  foreign key (space_id, user_id) references public.spaces (id, user_id) on delete cascade,
+  foreign key (source_document_id, user_id) references public.documents (id, user_id) on delete restrict
+);
+create index floor_plans_space_id_idx on public.floor_plans (space_id);
+
+-- Elements: typed physical items of a space; type-specific data lives in attributes.
+create table public.elements (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  space_id uuid not null,
+  floor_plan_id uuid,
+  kind text not null check (kind in ('light_point', 'water_point', 'shutoff_valve', 'appliance', 'other')),
+  name text not null check (length(trim(name)) > 0),
+  position_x numeric(6, 5) check (position_x between 0 and 1),
+  position_y numeric(6, 5) check (position_y between 0 and 1),
+  attributes jsonb not null default '{}'::jsonb check (jsonb_typeof(attributes) = 'object'),
+  created_at timestamptz not null default now(),
+  unique (id, user_id),
+  foreign key (space_id, user_id) references public.spaces (id, user_id) on delete cascade,
+  foreign key (floor_plan_id, user_id) references public.floor_plans (id, user_id) on delete set null (floor_plan_id),
+  check ((position_x is null) = (position_y is null)),
+  check (position_x is null or floor_plan_id is not null)
+);
+create index elements_space_id_idx on public.elements (space_id);
+
+-- Contracts: utility and insurance contracts of a space.
+create table public.contracts (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  space_id uuid not null,
+  kind text not null check (kind in ('insurance', 'electricity', 'gas', 'internet', 'water', 'other')),
+  provider text not null check (length(trim(provider)) > 0),
+  reference text,
+  starts_on date not null,
+  ends_on date,
+  renews_on date,
+  is_auto_renewal boolean not null default false,
+  created_at timestamptz not null default now(),
+  unique (id, user_id),
+  foreign key (space_id, user_id) references public.spaces (id, user_id) on delete cascade,
+  check (ends_on is null or ends_on >= starts_on)
+);
+create index contracts_space_id_idx on public.contracts (space_id);
+
+-- Expenses: what a space costs for a period; may belong to a contract.
+create table public.expenses (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  space_id uuid not null,
+  contract_id uuid,
+  kind text not null check (kind in ('tax', 'fee', 'utility', 'insurance_premium', 'other')),
+  description text not null check (length(trim(description)) > 0),
+  amount numeric(12, 2) not null check (amount >= 0),
+  currency char(3) not null default 'EUR' check (currency ~ '^[A-Z]{3}$'),
+  period_start date not null,
+  period_end date not null,
+  paid_on date,
+  created_at timestamptz not null default now(),
+  unique (id, user_id),
+  foreign key (space_id, user_id) references public.spaces (id, user_id) on delete cascade,
+  foreign key (contract_id, user_id) references public.contracts (id, user_id) on delete set null (contract_id),
+  check (period_end >= period_start)
+);
+create index expenses_space_id_idx on public.expenses (space_id);
+create index expenses_contract_id_idx on public.expenses (contract_id);
+
+-- Document attachments, declared once every target table exists.
+alter table public.documents
+  add foreign key (space_id, user_id) references public.spaces (id, user_id) on delete cascade,
+  add foreign key (element_id, user_id) references public.elements (id, user_id) on delete cascade,
+  add foreign key (contract_id, user_id) references public.contracts (id, user_id) on delete cascade,
+  add foreign key (expense_id, user_id) references public.expenses (id, user_id) on delete cascade;
+
+-- Row Level Security: each user sees and writes only their own rows.
+do $$
+declare
+  owned_table text;
+begin
+  foreach owned_table in array array['spaces', 'documents', 'floor_plans', 'elements', 'contracts', 'expenses'] loop
+    execute format('alter table public.%I enable row level security', owned_table);
+    execute format('alter table public.%I force row level security', owned_table);
+    execute format('revoke all on public.%I from anon, authenticated', owned_table);
+    execute format('grant select, insert, update, delete on public.%I to authenticated', owned_table);
+    execute format(
+      'create policy %I on public.%I for all to authenticated '
+      'using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()))',
+      owned_table || '_owner_only', owned_table
+    );
+  end loop;
+end
+$$;
+
+-- Storage: private bucket; objects live under "{user_id}/..." and only their owner reaches them.
+insert into storage.buckets (id, name, public)
+values ('documents', 'documents', false)
+on conflict (id) do nothing;
+
+create policy documents_bucket_owner_only on storage.objects for all to authenticated
+  using (bucket_id = 'documents' and (storage.foldername(name))[1] = (select auth.uid())::text)
+  with check (bucket_id = 'documents' and (storage.foldername(name))[1] = (select auth.uid())::text);
+
+commit;

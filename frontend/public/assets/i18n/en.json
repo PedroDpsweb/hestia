@@ -1,0 +1,18 @@
+{
+  "languages": {
+    "es": "Español",
+    "en": "English"
+  },
+  "shell": {
+    "topbar": {
+      "title": "Hestia",
+      "languageLabel": "Language",
+      "signInWithGoogle": "Sign in with Google",
+      "signOut": "Sign out"
+    },
+    "home": {
+      "welcome": "Welcome, {{name}}.",
+      "signInPrompt": "Sign in to manage your home."
+    }
+  }
+}

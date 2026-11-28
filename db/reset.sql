@@ -1,0 +1,18 @@
+-- DESTRUCTIVE: drops everything schema.sql creates, data included. Run schema.sql afterwards.
+-- The "documents" storage bucket is kept: Supabase refuses to delete storage rows through SQL,
+-- so empty it from the dashboard or the Storage API if it must go too.
+
+begin;
+
+drop policy if exists documents_bucket_owner_only on storage.objects;
+
+drop table if exists
+  public.documents,
+  public.expenses,
+  public.contracts,
+  public.elements,
+  public.floor_plans,
+  public.spaces
+cascade;
+
+commit;
