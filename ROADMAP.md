@@ -26,12 +26,16 @@ Stack: Angular · NGXS · Angular Material · Tailwind · Transloco · Supabase 
 - [x] Lint with the slice-boundary rule, formatting, unit tests
 - [x] Database schema with RLS, reset and verification scripts
 - [x] Specs, agent files, spec checks and pre-commit hook
-- [ ] Supabase project created, Google provider enabled, schema applied, verification run
+- [ ] Supabase project created, anonymous sign-ins enabled (temporary), schema applied,
+      verification run
 - [ ] Vercel project created and first deploy
 
 ## Phase 1 — Sign-in and spaces
 
+- [ ] Google provider enabled in Supabase
 - [ ] Sign-in page and `authGuard` on the shell
+- [ ] Remove the anonymous-entry workaround (frontend `architecture.md` → Auth) and disable
+      anonymous sign-ins in Supabase
 - [ ] Create the dwelling from its cadastral reference
 - [ ] Floors and rooms as a tree under the dwelling
 

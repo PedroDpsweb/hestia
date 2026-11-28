@@ -16,6 +16,7 @@ describe('AuthStore', () => {
     onUserChange: vi.fn((listener: (user: SignedInUser | null) => void) => {
       userChangeListener = listener;
     }),
+    signInAnonymously: vi.fn<() => Promise<SignedInUser>>(),
     signInWithGoogle: vi.fn<() => Promise<void>>(),
     signOut: vi.fn<() => Promise<void>>(),
   };
@@ -39,8 +40,39 @@ describe('AuthStore', () => {
     expect(store.selectSnapshot(AuthQuery.isLoading)).toBe(false);
   });
 
-  it('follows later session changes once restored', async () => {
+  it('signs in anonymously when there is no session to restore', async () => {
+    const anonymousUser = aSignedInUser({ email: '', displayName: '' });
     authService.currentUser.mockResolvedValue(null);
+    authService.signInAnonymously.mockResolvedValue(anonymousUser);
+
+    await firstValueFrom(store.dispatch(new RestoreSession()));
+
+    expect(authService.signInAnonymously).toHaveBeenCalledOnce();
+    expect(store.selectSnapshot(AuthQuery.user)).toEqual(anonymousUser);
+    expect(store.selectSnapshot(AuthQuery.isSignedIn)).toBe(true);
+  });
+
+  it('keeps the restored session instead of signing in anonymously', async () => {
+    authService.currentUser.mockResolvedValue(aSignedInUser());
+
+    await firstValueFrom(store.dispatch(new RestoreSession()));
+
+    expect(authService.signInAnonymously).not.toHaveBeenCalled();
+  });
+
+  it('records the error when the anonymous sign-in fails', async () => {
+    authService.currentUser.mockResolvedValue(null);
+    authService.signInAnonymously.mockRejectedValue(new Error('anonymous sign-ins disabled'));
+
+    await firstValueFrom(store.dispatch(new RestoreSession()));
+
+    expect(store.selectSnapshot(AuthQuery.error)).toBe('anonymous sign-ins disabled');
+    expect(store.selectSnapshot(AuthQuery.isSignedIn)).toBe(false);
+    expect(store.selectSnapshot(AuthQuery.isLoading)).toBe(false);
+  });
+
+  it('follows later session changes once restored', async () => {
+    authService.currentUser.mockResolvedValue(aSignedInUser());
     await firstValueFrom(store.dispatch(new RestoreSession()));
 
     userChangeListener?.(aSignedInUser({ displayName: 'Changed' }));

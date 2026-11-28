@@ -19,6 +19,18 @@ export class AuthService {
     this.supabase.auth.onAuthStateChange((_event, session) => listener(toSignedInUser(session)));
   }
 
+  async signInAnonymously(): Promise<SignedInUser> {
+    const { data, error } = await this.supabase.auth.signInAnonymously();
+    if (error) {
+      throw error;
+    }
+    const user = toSignedInUser(data.session);
+    if (!user) {
+      throw new Error('Anonymous sign-in returned no session');
+    }
+    return user;
+  }
+
   async signInWithGoogle(): Promise<void> {
     const { error } = await this.supabase.auth.signInWithOAuth({
       provider: 'google',

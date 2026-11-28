@@ -75,6 +75,16 @@ owner as a `SignedInUser`; after restoring, it follows the client's auth-state c
 through `AuthService.onUserChange`, so token refreshes and sign-outs in other tabs reach the
 store. There is no auth interceptor: `supabase-js` attaches the token to its own requests.
 
+> **Temporary workaround — anonymous entry until Google OAuth is configured.** When
+> `RestoreSession` finds no session, `AuthStore` signs in anonymously
+> (`AuthService.signInAnonymously`), so the app opens without a sign-in page. An anonymous
+> user is a real Supabase user with the `authenticated` role and its own `auth.uid()`, so RLS
+> and `db/schema.sql` work unchanged. It needs "Allow anonymous sign-ins" enabled in the
+> Supabase Auth settings. Its data lives only as long as that browser's session: clearing site
+> data orphans it. Remove the fallback in `restoreSession` and disable anonymous sign-ins once
+> the Google provider is configured and the sign-in page exists (ROADMAP Phase 1); an existing
+> anonymous user can keep its data by linking the Google identity (`linkIdentity`).
+
 ## Data access and the database
 
 All data goes through `SupabaseService.client`; stores call it with `async`/`await`.
