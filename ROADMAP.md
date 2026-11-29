@@ -1,6 +1,6 @@
 # Roadmap
 
-_Date: 2026-11-28_
+_Date: 2026-11-29_
 _Status: requires author review_
 
 Hestia turns a home's floor plan into the place where everything about the home lives: what
@@ -12,8 +12,8 @@ Stack: Angular · NGXS · Angular Material · Tailwind · Transloco · Supabase 
 
 | Phase | Area | State |
 |---|---|---|
-| 0 | Foundations | in review |
-| 1 | Sign-in and spaces | not started |
+| 0 | Foundations | complete |
+| 1 | Sign-in and spaces | in progress |
 | 2 | Floor plan and elements | not started |
 | 3 | Contracts and expenses | not started |
 | 4 | Documents | not started |
@@ -26,16 +26,16 @@ Stack: Angular · NGXS · Angular Material · Tailwind · Transloco · Supabase 
 - [x] Lint with the slice-boundary rule, formatting, unit tests
 - [x] Database schema with RLS, reset and verification scripts
 - [x] Specs, agent files, spec checks and pre-commit hook
-- [ ] Supabase project created, anonymous sign-ins enabled (temporary), schema applied,
+- [x] Supabase project created, anonymous sign-ins enabled (temporary), schema applied,
       verification run
-- [ ] Vercel project created and first deploy
+- [x] Vercel project created and first deploy
 
 ## Phase 1 — Sign-in and spaces
 
-- [ ] Google provider enabled in Supabase
-- [ ] Sign-in page and `authGuard` on the shell
-- [ ] Remove the anonymous-entry workaround (frontend `architecture.md` → Auth) and disable
-      anonymous sign-ins in Supabase
+- [x] Google provider enabled in Supabase; successful sign-in confirmed
+- [x] Sign-in page and `authGuard` on the shell
+- [x] Remove the frontend anonymous-entry workaround (frontend `architecture.md` → Auth)
+- [ ] Disable anonymous sign-ins in Supabase Auth settings
 - [ ] Create the dwelling from its cadastral reference
 - [ ] Floors and rooms as a tree under the dwelling
 

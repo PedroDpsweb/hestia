@@ -19,7 +19,9 @@ src/
 │   ├── supabase/      SupabaseService: the one Supabase client
 │   ├── auth/          AuthStore + AuthService: the signed-in owner
 │   └── language/      LanguageStore + LanguageService + TranslationLoader
-├── layout/shell/      the app shell: top bar, language switch, sign-in/out
+├── layout/
+│   ├── shell/         the signed-in shell: top bar, language switch and home
+│   └── sign-in/       the public Google sign-in page
 ├── shared/            appears with its first component
 ├── styles/            tokens.scss → theme.scss → styles.scss (the only global entry)
 ├── environments/      environment.ts (production) and environment.development.ts
@@ -55,35 +57,30 @@ The direction is one-way: `auth` → `supabase` → `app`. `language` depends on
 component input binding, `HttpClient` with `fetch`, Transloco, and `provideStore()` with the
 kernel stores, the router plugin, and the logger and devtools plugins disabled in production.
 An app initializer dispatches `RestoreLanguage` and `RestoreSession` and waits for both, so
-the first navigation already has the owner's language and session.
+the first navigation already has the owner's language and session state.
 
 The app is zoneless and every component is `OnPush`: both are the defaults of the pinned
 Angular, so neither appears in code.
 
 ## Routing
 
-`app.routes.ts` lazy-loads the `Shell` at the root and redirects every unknown path to it.
-Slices will be lazy children of the shell, each registering its stores with
-`provideStates()` in its route `providers`.
+`app.routes.ts` lazy-loads the public `SignIn` page at `/sign-in` and protects the `Shell` at
+the root with `authGuard`; unauthenticated users are redirected to `/sign-in`. Unknown paths
+redirect to the root, so they follow the same guard. Slices will be lazy children of the shell,
+each registering their stores with `provideStates()` in its route `providers`.
 
 ## Auth and session lifetime
 
 Supabase Auth owns the session. `SupabaseService` creates the client with the PKCE flow,
 session persistence and session detection in the URL, so the Google redirect lands on the app
 origin and the client completes the sign-in itself. `AuthStore` keeps only the signed-in
-owner as a `SignedInUser`; after restoring, it follows the client's auth-state changes
-through `AuthService.onUserChange`, so token refreshes and sign-outs in other tabs reach the
-store. There is no auth interceptor: `supabase-js` attaches the token to its own requests.
-
-> **Temporary workaround — anonymous entry until Google OAuth is configured.** When
-> `RestoreSession` finds no session, `AuthStore` signs in anonymously
-> (`AuthService.signInAnonymously`), so the app opens without a sign-in page. An anonymous
-> user is a real Supabase user with the `authenticated` role and its own `auth.uid()`, so RLS
-> and `db/schema.sql` work unchanged. It needs "Allow anonymous sign-ins" enabled in the
-> Supabase Auth settings. Its data lives only as long as that browser's session: clearing site
-> data orphans it. Remove the fallback in `restoreSession` and disable anonymous sign-ins once
-> the Google provider is configured and the sign-in page exists (ROADMAP Phase 1); an existing
-> anonymous user can keep its data by linking the Google identity (`linkIdentity`).
+owner as a `SignedInUser`; when no session exists, `RestoreSession` leaves the user signed out.
+After restoring, the store follows the client's auth-state changes through
+`AuthService.onUserChange`, so token refreshes and sign-outs in other tabs reach the store.
+There is no auth interceptor: `supabase-js` attaches the token to its own requests. Automatic
+anonymous sign-in is not used, and sessions marked anonymous are treated as signed out. Also
+disable "Allow anonymous sign-ins" in the Supabase Auth settings; existing anonymous users are
+not migrated by this change.
 
 ## Data access and the database
 

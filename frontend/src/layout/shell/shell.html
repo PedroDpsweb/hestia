@@ -19,10 +19,6 @@
     <button mat-button type="button" [disabled]="isAuthLoading()" (click)="signOut()">
       {{ 'shell.topbar.signOut' | transloco }}
     </button>
-  } @else {
-    <button mat-flat-button type="button" [disabled]="isAuthLoading()" (click)="signIn()">
-      {{ 'shell.topbar.signInWithGoogle' | transloco }}
-    </button>
   }
 </mat-toolbar>
 
@@ -33,7 +29,5 @@
 
   @if (user(); as signedInUser) {
     <p>{{ 'shell.home.welcome' | transloco: { name: signedInUser.displayName } }}</p>
-  } @else {
-    <p>{{ 'shell.home.signInPrompt' | transloco }}</p>
   }
 </main>

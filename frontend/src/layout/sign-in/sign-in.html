@@ -1,0 +1,12 @@
+<main class="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-6 p-6">
+  <h1 class="text-2xl font-semibold">{{ 'shell.topbar.title' | transloco }}</h1>
+  <p>{{ 'shell.home.signInPrompt' | transloco }}</p>
+
+  @if (authError(); as error) {
+    <p class="sign-in-error" role="alert">{{ error }}</p>
+  }
+
+  <button mat-flat-button type="button" [disabled]="isAuthLoading()" (click)="signIn()">
+    {{ 'shell.topbar.signInWithGoogle' | transloco }}
+  </button>
+</main>

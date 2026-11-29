@@ -16,8 +16,7 @@ export class AuthStore {
   async restoreSession({ patchState, dispatch }: StateContext<AuthStateModel>): Promise<void> {
     patchState({ isLoading: true, error: null });
     try {
-      const user =
-        (await this.authService.currentUser()) ?? (await this.authService.signInAnonymously());
+      const user = await this.authService.currentUser();
       patchState({ user, isLoading: false });
       this.authService.onUserChange((changedUser) => dispatch(new UserChanged(changedUser)));
     } catch (error) {
