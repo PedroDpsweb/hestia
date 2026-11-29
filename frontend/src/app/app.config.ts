@@ -44,6 +44,7 @@ export const appConfig: ApplicationConfig = {
     }),
     provideStore(
       [AuthStore, LanguageStore],
+      { compatibility: { strictContentSecurityPolicy: true } },
       withNgxsRouterPlugin(),
       withNgxsLoggerPlugin({ disabled: environment.isProduction }),
       withNgxsReduxDevtoolsPlugin({ disabled: environment.isProduction }),
