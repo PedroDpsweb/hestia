@@ -13,9 +13,6 @@ export const dwellingsRoutes: Routes = [
       provideTranslocoScope('dwellings'),
       DwellingsService,
     ],
-    children: [
-      { path: '', pathMatch: 'full', component: Dwellings, data: { isHome: true } },
-      { path: 'dwellings', component: Dwellings },
-    ],
+    component: Dwellings,
   },
 ];

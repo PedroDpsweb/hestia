@@ -25,19 +25,23 @@ describe('authGuard', () => {
     store.selectSnapshot.mockReturnValue(true);
 
     const result = TestBed.runInInjectionContext(() =>
-      authGuard({} as ActivatedRouteSnapshot, {} as RouterStateSnapshot),
+      authGuard({} as ActivatedRouteSnapshot, { url: '/' } as RouterStateSnapshot),
     );
 
     expect(result).toBe(true);
   });
 
-  it('redirects signed-out users to the sign-in page', () => {
+  it.each([
+    ['/', '/sign-in'],
+    ['/dwellings', '/sign-in?returnTo=%2Fdwellings'],
+    ['//example.test/path', '/sign-in'],
+  ])('redirects a signed-out request for %s', (url, expected) => {
     store.selectSnapshot.mockReturnValue(false);
 
     const result = TestBed.runInInjectionContext(() =>
-      authGuard({} as ActivatedRouteSnapshot, {} as RouterStateSnapshot),
+      authGuard({} as ActivatedRouteSnapshot, { url } as RouterStateSnapshot),
     );
 
-    expect(router.serializeUrl(result as UrlTree)).toBe('/sign-in');
+    expect(router.serializeUrl(result as UrlTree)).toBe(expected);
   });
 });

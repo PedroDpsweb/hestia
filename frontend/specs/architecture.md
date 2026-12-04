@@ -1,6 +1,6 @@
 # Frontend — architecture
 
-_Date: 2026-11-28_
+_Date: 2026-12-04_
 _Status: requires author review_
 
 How the Hestia app is wired. The pattern itself (Vertical Slice Architecture with a Shared
@@ -64,11 +64,12 @@ Angular, so neither appears in code.
 
 ## Routing
 
-`app.routes.ts` lazy-loads the public `SignIn` page at `/sign-in` and protects the `Shell` at
-the root and its child routes with `authGuard`; unauthenticated users are redirected to
-`/sign-in`. The [dwellings slice](features/dwellings.md) supplies the home and dwelling routes. Unknown paths
-redirect to the root, so they follow the same guard. Slices will be lazy children of the shell,
-each registering their stores with `provideStates()` in its route `providers`.
+`app.routes.ts` carga de forma diferida `SignIn` y el shell protegido. Debajo del shell,
+`/` carga una portada independiente y `/dwellings` carga las rutas y el estado del
+[slice de viviendas](features/dwellings.md). La portada consulta si existe alguna vivienda
+y muestra el saludo y el acceso al alta si la consulta confirma que la lista está vacía.
+No carga el CRUD. El enlace de la barra, el acceso directo y la recarga resuelven
+`/dwellings` en la misma pantalla. Las rutas desconocidas redirigen a `/`.
 
 The Google sign-in button uses a dark petrol background (`#155e63`) and white text.
 
@@ -80,6 +81,13 @@ origin and the client completes the sign-in itself. `AuthStore` keeps only the s
 owner as a `SignedInUser`; when no session exists, `RestoreSession` leaves the user signed out.
 After restoring, the store follows the client's auth-state changes through
 `AuthService.onUserChange`, so token refreshes and sign-outs in other tabs reach the store.
+Si una visita sin sesión solicita `/dwellings`, `authGuard` conserva el destino al enviar
+a `/sign-in`. Al pulsar el botón de Google, se guarda ese destino en la sesión de la pestaña.
+El callback PKCE conserva el origen configurado. Al regresar con sesión, se consume una sola
+vez el destino validado y se abre Viviendas. Un inicio normal termina en `/`. Solo se aceptan
+`/dwellings` y `/dwellings?add=true` como destinos explícitos. Los externos, ambiguos o
+desconocidos vuelven a `/`.
+
 There is no auth interceptor: `supabase-js` attaches the token to its own requests. Automatic
 anonymous sign-in is not used, and sessions marked anonymous are treated as signed out. Also
 disable "Allow anonymous sign-ins" in the Supabase Auth settings; existing anonymous users are

@@ -19,14 +19,55 @@ describe('AuthService', () => {
     },
   } satisfies Session;
   const auth = {
+    signInWithOAuth: vi.fn(),
     getSession: vi.fn<() => Promise<{ data: { session: Session | null }; error: null }>>(),
   };
 
   beforeEach(() => {
     vi.clearAllMocks();
+    window.sessionStorage.clear();
     TestBed.configureTestingModule({
       providers: [AuthService, { provide: SupabaseService, useValue: { client: { auth } } }],
     });
+  });
+
+  afterEach(() => {
+    history.replaceState(null, '', '/');
+    window.sessionStorage.clear();
+  });
+
+  it('keeps the OAuth callback at the origin and remembers the requested path', async () => {
+    auth.signInWithOAuth.mockResolvedValue({ error: null });
+
+    await TestBed.inject(AuthService).signInWithGoogle('/dwellings');
+
+    expect(auth.signInWithOAuth).toHaveBeenCalledWith({
+      provider: 'google',
+      options: { redirectTo: window.location.origin },
+    });
+    expect(window.sessionStorage.getItem('hestia.auth.returnTo')).toBe('/dwellings');
+  });
+
+  it.each([null, '//example.test'])(
+    'clears a previous destination on a new sign-in to %s',
+    async (destination) => {
+      auth.signInWithOAuth.mockResolvedValue({ error: null });
+      window.sessionStorage.setItem('hestia.auth.returnTo', '/dwellings');
+
+      await TestBed.inject(AuthService).signInWithGoogle(destination);
+
+      expect(window.sessionStorage.getItem('hestia.auth.returnTo')).toBeNull();
+    },
+  );
+
+  it('consumes a saved destination only once on the callback', () => {
+    history.replaceState(null, '', '/?code=test-code');
+    window.sessionStorage.setItem('hestia.auth.returnTo', '/dwellings');
+    const authService = TestBed.inject(AuthService);
+
+    expect(authService.consumeReturnPath()).toBe('/dwellings');
+    expect(authService.consumeReturnPath()).toBeNull();
+    expect(window.sessionStorage.getItem('hestia.auth.returnTo')).toBeNull();
   });
 
   it('does not restore an anonymous session as a signed-in user', async () => {

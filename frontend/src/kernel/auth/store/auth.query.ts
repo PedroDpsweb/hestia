@@ -6,6 +6,11 @@ import { AuthStateModel } from './auth.state';
 export class AuthQuery {
   static readonly user = createSelector([AuthStore], (state: AuthStateModel) => state.user);
 
+  static readonly returnPath = createSelector(
+    [AuthStore],
+    (state: AuthStateModel) => state.returnPath,
+  );
+
   static readonly isLoading = createSelector(
     [AuthStore],
     (state: AuthStateModel) => state.isLoading,

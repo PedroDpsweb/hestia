@@ -5,17 +5,15 @@ import {
   OnInit,
   afterNextRender,
   inject,
-  input,
   signal,
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Actions, Store, ofActionSuccessful } from '@ngxs/store';
-import { AuthQuery } from '@kernel/auth/store/auth.query';
 import { Dwelling } from '@app/features/dwellings/internal/models/dwelling.model';
 import {
   DeleteDwelling,
@@ -26,7 +24,7 @@ import { DwellingsQuery } from '@app/features/dwellings/internal/store/dwellings
 
 @Component({
   selector: 'app-dwellings',
-  imports: [MatButtonModule, ReactiveFormsModule, RouterLink, TranslocoPipe],
+  imports: [MatButtonModule, ReactiveFormsModule, TranslocoPipe],
   templateUrl: './dwellings.html',
   styleUrl: './dwellings.scss',
 })
@@ -38,8 +36,6 @@ export class Dwellings implements OnInit {
   private readonly deleteDialog = viewChild<ElementRef<HTMLDialogElement>>('deleteDialog');
   private readonly heading = viewChild<ElementRef<HTMLElement>>('heading');
 
-  readonly isHome = input(false);
-  readonly user = this.store.selectSignal(AuthQuery.user);
   readonly dwellings = this.store.selectSignal(DwellingsQuery.dwellings);
   readonly hasLoaded = this.store.selectSignal(DwellingsQuery.hasLoaded);
   readonly isLoading = this.store.selectSignal(DwellingsQuery.isLoading);
@@ -69,7 +65,7 @@ export class Dwellings implements OnInit {
         }
       });
     afterNextRender(() => {
-      if (!this.isHome() && this.route.snapshot.queryParamMap.get('add') === 'true') {
+      if (this.route.snapshot.queryParamMap.get('add') === 'true') {
         this.openForm(null);
         void this.router.navigate([], { relativeTo: this.route, replaceUrl: true });
       }

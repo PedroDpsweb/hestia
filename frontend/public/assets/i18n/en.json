@@ -14,7 +14,11 @@
     },
     "home": {
       "welcome": "Welcome, {{name}}.",
-      "signInPrompt": "Sign in to manage your home."
+      "signInPrompt": "Sign in to manage your home.",
+      "loadingDwellings": "Loading dwellings…",
+      "retry": "Retry",
+      "noDwellings": "You have no dwellings yet.",
+      "addDwelling": "Add dwelling"
     }
   }
 }

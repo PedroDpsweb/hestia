@@ -14,7 +14,11 @@
     },
     "home": {
       "welcome": "Hola, {{name}}.",
-      "signInPrompt": "Entra para gestionar tu hogar."
+      "signInPrompt": "Entra para gestionar tu hogar.",
+      "loadingDwellings": "Cargando viviendas…",
+      "retry": "Reintentar",
+      "noDwellings": "Todavía no tienes viviendas.",
+      "addDwelling": "Añadir vivienda"
     }
   }
 }
