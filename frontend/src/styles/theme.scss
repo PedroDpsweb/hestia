@@ -23,3 +23,12 @@ body {
   color: var(--mat-sys-on-surface);
   font: var(--mat-sys-body-medium);
 }
+
+app-sign-in button[mat-flat-button] {
+  @include mat.button-overrides(
+    (
+      filled-container-color: #155e63,
+      filled-label-text-color: white,
+    )
+  );
+}
