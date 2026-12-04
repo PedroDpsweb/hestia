@@ -69,6 +69,8 @@ the root with `authGuard`; unauthenticated users are redirected to `/sign-in`. U
 redirect to the root, so they follow the same guard. Slices will be lazy children of the shell,
 each registering their stores with `provideStates()` in its route `providers`.
 
+The Google sign-in button uses a dark petrol background (`#155e63`) and white text.
+
 ## Auth and session lifetime
 
 Supabase Auth owns the session. `SupabaseService` creates the client with the PKCE flow,
