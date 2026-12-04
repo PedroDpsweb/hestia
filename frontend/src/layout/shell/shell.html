@@ -1,5 +1,11 @@
-<mat-toolbar class="flex gap-4">
-  <span class="grow">{{ 'shell.topbar.title' | transloco }}</span>
+<mat-toolbar class="shell-toolbar flex flex-wrap gap-2">
+  <a mat-button routerLink="/" class="me-auto">{{ 'shell.topbar.title' | transloco }}</a>
+
+  <nav [attr.aria-label]="'shell.topbar.navigation' | transloco">
+    <a mat-button routerLink="/dwellings" routerLinkActive ariaCurrentWhenActive="page">
+      {{ 'shell.topbar.dwellings' | transloco }}
+    </a>
+  </nav>
 
   <mat-button-toggle-group
     [value]="activeLanguage()"
@@ -15,7 +21,7 @@
   </mat-button-toggle-group>
 
   @if (user(); as signedInUser) {
-    <span>{{ signedInUser.displayName }}</span>
+    <span class="shell-name">{{ signedInUser.displayName }}</span>
     <button mat-button type="button" [disabled]="isAuthLoading()" (click)="signOut()">
       {{ 'shell.topbar.signOut' | transloco }}
     </button>
@@ -27,7 +33,5 @@
     <p class="shell-error" role="alert">{{ error }}</p>
   }
 
-  @if (user(); as signedInUser) {
-    <p>{{ 'shell.home.welcome' | transloco: { name: signedInUser.displayName } }}</p>
-  }
+  <router-outlet />
 </main>

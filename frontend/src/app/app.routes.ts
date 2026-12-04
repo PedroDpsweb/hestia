@@ -9,6 +9,9 @@ export const appRoutes: Routes = [
   {
     path: '',
     canActivate: [authGuard],
+    canActivateChild: [authGuard],
+    loadChildren: () =>
+      import('@app/features/dwellings/dwellings.routes').then((module) => module.dwellingsRoutes),
     loadComponent: () => import('@layout/shell/shell').then((module) => module.Shell),
   },
   { path: '**', redirectTo: '' },

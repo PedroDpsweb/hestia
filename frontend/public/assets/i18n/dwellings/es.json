@@ -1,0 +1,25 @@
+{
+  "list": {
+    "title": "Viviendas",
+    "add": "Añadir vivienda",
+    "loading": "Cargando viviendas…",
+    "retry": "Reintentar",
+    "empty": "Todavía no tienes viviendas.",
+    "reference": "Referencia catastral: {{reference}}",
+    "edit": "Editar",
+    "editNamed": "Editar {{name}}",
+    "delete": "Borrar",
+    "deleteNamed": "Borrar {{name}}"
+  },
+  "form": {
+    "name": "Nombre",
+    "nameRequired": "Introduce un nombre.",
+    "reference": "Referencia catastral (opcional)",
+    "cancel": "Cancelar",
+    "save": "Guardar"
+  },
+  "delete": {
+    "title": "Borrar vivienda",
+    "confirm": "¿Quieres borrar «{{name}}»? Esta acción no se puede deshacer."
+  }
+}

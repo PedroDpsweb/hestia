@@ -1,0 +1,25 @@
+{
+  "list": {
+    "title": "Dwellings",
+    "add": "Add dwelling",
+    "loading": "Loading dwellings…",
+    "retry": "Retry",
+    "empty": "You have no dwellings yet.",
+    "reference": "Cadastral reference: {{reference}}",
+    "edit": "Edit",
+    "editNamed": "Edit {{name}}",
+    "delete": "Delete",
+    "deleteNamed": "Delete {{name}}"
+  },
+  "form": {
+    "name": "Name",
+    "nameRequired": "Enter a name.",
+    "reference": "Cadastral reference (optional)",
+    "cancel": "Cancel",
+    "save": "Save"
+  },
+  "delete": {
+    "title": "Delete dwelling",
+    "confirm": "Delete “{{name}}”? This action cannot be undone."
+  }
+}
