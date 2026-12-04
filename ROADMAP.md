@@ -35,7 +35,7 @@ Stack: Angular · NGXS · Angular Material · Tailwind · Transloco · Supabase 
 - [x] Google provider enabled in Supabase; successful sign-in confirmed
 - [x] Sign-in page and `authGuard` on the shell
 - [x] Remove the frontend anonymous-entry workaround (frontend `architecture.md` → Auth)
-- [ ] Disable anonymous sign-ins in Supabase Auth settings
+- [x] Disable anonymous sign-ins in Supabase Auth settings
 - [ ] Create the dwelling from its cadastral reference
 - [ ] Floors and rooms as a tree under the dwelling
 
