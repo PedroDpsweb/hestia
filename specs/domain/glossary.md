@@ -1,19 +1,18 @@
 # Glossary
 
-_Date: 2026-11-28_
+_Date: 2026-12-04_
 _Status: requires author review_
 
-The vocabulary of Hestia: total home management that starts from the property's floor plan.
-Each entry gives the Spanish business term, the English identifier used in code, and the
-database name. v1 manages one dwelling for one owner; the model is shaped to grow to a
-building and a town.
+El vocabulario de Hestia recoge los términos de negocio en español y sus nombres en el
+código y la base de datos. El [contrato propuesto para el CRUD](../../frontend/specs/features/dwellings.md)
+permite varias viviendas de un solo propietario, con un árbol de espacios por vivienda.
 
 ## Places
 
 | Spanish term | Code identifier | Database | Meaning |
 |---|---|---|---|
 | Espacio | `Space` | table `spaces` | Any place Hestia manages. Spaces form a tree: each space except the root has a parent. |
-| Vivienda | `Dwelling` | `spaces.kind = 'dwelling'` | The root of the tree in v1: one home. |
+| Vivienda | `Dwelling` | `spaces.kind = 'dwelling'` | La raíz de un árbol de espacios del propietario. |
 | Planta | `Floor` | `spaces.kind = 'floor'` | A level of a dwelling. |
 | Estancia | `Room` | `spaces.kind = 'room'` | A room of a floor. |
 | Referencia catastral | `cadastralReference` | `spaces.cadastral_reference` | The official cadastral identifier of a dwelling. |

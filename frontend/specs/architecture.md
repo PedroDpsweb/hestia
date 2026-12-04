@@ -13,14 +13,14 @@ it and what it adds.
 ```
 src/
 ├── app/               app.ts, app.config.ts (all global wiring), app.routes.ts
-│   └── features/      one folder per business capability — none yet
+│   └── features/      one folder per business capability
 ├── kernel/
 │   ├── app/           ENVIRONMENT token and the Environment model
 │   ├── supabase/      SupabaseService: the one Supabase client
 │   ├── auth/          AuthStore + AuthService: the signed-in owner
 │   └── language/      LanguageStore + LanguageService + TranslationLoader
 ├── layout/
-│   ├── shell/         the signed-in shell: top bar, language switch and home
+│   ├── shell/         the signed-in shell: top bar, language switch and child route outlet
 │   └── sign-in/       the public Google sign-in page
 ├── shared/            appears with its first component
 ├── styles/            tokens.scss → theme.scss → styles.scss (the only global entry)
@@ -65,7 +65,8 @@ Angular, so neither appears in code.
 ## Routing
 
 `app.routes.ts` lazy-loads the public `SignIn` page at `/sign-in` and protects the `Shell` at
-the root with `authGuard`; unauthenticated users are redirected to `/sign-in`. Unknown paths
+the root and its child routes with `authGuard`; unauthenticated users are redirected to
+`/sign-in`. The [dwellings slice](features/dwellings.md) supplies the home and dwelling routes. Unknown paths
 redirect to the root, so they follow the same guard. Slices will be lazy children of the shell,
 each registering their stores with `provideStates()` in its route `providers`.
 

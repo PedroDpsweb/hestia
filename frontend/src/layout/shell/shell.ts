@@ -1,5 +1,5 @@
 import { Component, effect, inject } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleChange, MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatToolbarModule } from '@angular/material/toolbar';
@@ -14,7 +14,15 @@ import { LanguageQuery } from '@kernel/language/store/language.query';
 
 @Component({
   selector: 'app-shell',
-  imports: [MatToolbarModule, MatButtonModule, MatButtonToggleModule, TranslocoPipe],
+  imports: [
+    MatToolbarModule,
+    MatButtonModule,
+    MatButtonToggleModule,
+    TranslocoPipe,
+    RouterLink,
+    RouterLinkActive,
+    RouterOutlet,
+  ],
   templateUrl: './shell.html',
   styleUrl: './shell.scss',
 })

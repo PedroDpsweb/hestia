@@ -13,4 +13,4 @@ Read in this order: [overview.md](overview.md), [architecture.md](architecture.m
 | [architecture.md](architecture.md) | How the app is wired, and the library versions. |
 | [conventions.md](conventions.md)   | What new code looks like.                       |
 
-`features/` and `recipes/` appear with their first file. No slice has a spec yet: none exists.
+[Gestión de viviendas](features/dwellings.md) describe el contrato del slice.

@@ -8,7 +8,9 @@
       "title": "Hestia",
       "languageLabel": "Idioma",
       "signInWithGoogle": "Entrar con Google",
-      "signOut": "Cerrar sesión"
+      "signOut": "Cerrar sesión",
+      "navigation": "Navegación principal",
+      "dwellings": "Viviendas"
     },
     "home": {
       "welcome": "Hola, {{name}}.",
