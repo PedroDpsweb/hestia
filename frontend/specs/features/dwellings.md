@@ -17,8 +17,8 @@ la lista únicamente cuando la base confirma que se creó, editó o borró la fi
 
 La barra superior enlaza a `/dwellings`. En `/`, «Añadir vivienda» aparece cuando la consulta
 termina correctamente y no devuelve viviendas, y abre el formulario en `/dwellings`.
-Ambas rutas usan el mismo slice bajo el shell autenticado. El shell monta las rutas sin
-importar el slice.
+La portada es independiente. Solo `/dwellings` carga el slice de viviendas y muestra el
+CRUD. El shell no importa el slice.
 
 ## Acceptance criteria
 
@@ -29,7 +29,8 @@ importar el slice.
   recargar. Una referencia vacía se guarda como `null`.
 - Cancelar el diálogo de borrado conserva la vivienda. Confirmar quita la fila solo si la
   base confirma el borrado. Un error de escritura conserva la lista y permite reintentar.
-- Un usuario sin sesión va a `/sign-in`. Con sesión solo se listan o modifican viviendas
+- Un usuario sin sesión vuelve a `/dwellings` tras iniciar sesión con Google si solicitó
+  esa ruta. Con sesión solo se listan o modifican viviendas
   raíz del propietario, incluso si se intenta escribir con el UUID de otro propietario.
 - En una pantalla estrecha se puede navegar y usar cada acción. Se puede cancelar con el
   teclado y el diálogo de borrado enfoca primero la acción segura.

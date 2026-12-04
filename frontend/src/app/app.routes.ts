@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { authGuard } from '@kernel/auth/guards/auth.guard';
+import { oauthReturnGuard } from '@kernel/auth/guards/oauth-return.guard';
 
 export const appRoutes: Routes = [
   {
@@ -10,9 +11,22 @@ export const appRoutes: Routes = [
     path: '',
     canActivate: [authGuard],
     canActivateChild: [authGuard],
-    loadChildren: () =>
-      import('@app/features/dwellings/dwellings.routes').then((module) => module.dwellingsRoutes),
     loadComponent: () => import('@layout/shell/shell').then((module) => module.Shell),
+    children: [
+      {
+        path: '',
+        pathMatch: 'full',
+        canActivate: [oauthReturnGuard],
+        loadChildren: () => import('@layout/home/home.routes').then((module) => module.homeRoutes),
+      },
+      {
+        path: 'dwellings',
+        loadChildren: () =>
+          import('@app/features/dwellings/dwellings.routes').then(
+            (module) => module.dwellingsRoutes,
+          ),
+      },
+    ],
   },
   { path: '**', redirectTo: '' },
 ];

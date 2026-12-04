@@ -1,0 +1,20 @@
+@if (user(); as signedInUser) {
+  <h1 class="text-xl font-semibold">
+    {{ 'shell.home.welcome' | transloco: { name: signedInUser.displayName } }}
+  </h1>
+}
+@if (isLoading()) {
+  <p role="status" class="my-3">{{ 'shell.home.loadingDwellings' | transloco }}</p>
+}
+@if (error(); as message) {
+  <p role="alert" class="home-error my-3">{{ message }}</p>
+  <button mat-button type="button" (click)="checkDwellings()">
+    {{ 'shell.home.retry' | transloco }}
+  </button>
+}
+@if (hasDwellings() === false) {
+  <p class="my-3">{{ 'shell.home.noDwellings' | transloco }}</p>
+  <a mat-flat-button routerLink="/dwellings" [queryParams]="{ add: true }">
+    {{ 'shell.home.addDwelling' | transloco }}
+  </a>
+}

@@ -2,9 +2,13 @@ import { Injectable, inject } from '@angular/core';
 import { Session } from '@supabase/supabase-js';
 import { SupabaseService } from '@kernel/supabase/services/supabase.service';
 import { SignedInUser } from '../models/signed-in-user.model';
+import { authReturnPath } from '../utils/return-path';
+
+const returnPathKey = 'hestia.auth.returnTo';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
+  private returnPath = readCallbackReturnPath();
   private readonly supabase = inject(SupabaseService).client;
 
   async currentUser(): Promise<SignedInUser | null> {
@@ -19,12 +23,23 @@ export class AuthService {
     this.supabase.auth.onAuthStateChange((_event, session) => listener(toSignedInUser(session)));
   }
 
-  async signInWithGoogle(): Promise<void> {
+  consumeReturnPath(): string | null {
+    const path = this.returnPath;
+    this.returnPath = null;
+    return path;
+  }
+
+  async signInWithGoogle(destination: string | null): Promise<void> {
+    const returnPath = authReturnPath(destination);
+    if (returnPath) sessionStorage.setItem(returnPathKey, returnPath);
+    else sessionStorage.removeItem(returnPathKey);
+
     const { error } = await this.supabase.auth.signInWithOAuth({
       provider: 'google',
       options: { redirectTo: window.location.origin },
     });
     if (error) {
+      sessionStorage.removeItem(returnPathKey);
       throw error;
     }
   }
@@ -35,6 +50,14 @@ export class AuthService {
       throw error;
     }
   }
+}
+
+function readCallbackReturnPath(): string | null {
+  const query = new URLSearchParams(window.location.search);
+  if (window.location.pathname !== '/' || !query.get('code')) return null;
+  const path = authReturnPath(sessionStorage.getItem(returnPathKey));
+  sessionStorage.removeItem(returnPathKey);
+  return path;
 }
 
 function toSignedInUser(session: Session | null): SignedInUser | null {

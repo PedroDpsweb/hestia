@@ -1,0 +1,10 @@
+:host {
+  display: block;
+  max-inline-size: 48rem;
+  margin-inline: auto;
+  overflow-wrap: anywhere;
+}
+
+.home-error {
+  color: var(--hestia-color-error);
+}

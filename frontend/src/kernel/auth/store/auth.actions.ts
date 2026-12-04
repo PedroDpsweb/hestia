@@ -13,8 +13,14 @@ export class UserChanged {
 
 export class SignInWithGoogle {
   static readonly type = `${KEY_STATE} Sign in with Google`;
+
+  constructor(readonly returnTo: string | null = null) {}
 }
 
 export class SignOut {
   static readonly type = `${KEY_STATE} Sign out`;
+}
+
+export class ClearAuthReturnPath {
+  static readonly type = `${KEY_STATE} Clear return path`;
 }

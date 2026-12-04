@@ -1,24 +1,16 @@
-@if (isHome()) {
-  @if (user(); as signedInUser) {
-    <h1 class="text-xl font-semibold">
-      {{ 'shell.home.welcome' | transloco: { name: signedInUser.displayName } }}
-    </h1>
-  }
-} @else {
-  <div class="flex flex-wrap items-center justify-between gap-3">
-    <h1 #heading tabindex="-1" class="text-xl font-semibold">
-      {{ 'dwellings.list.title' | transloco }}
-    </h1>
-    <button
-      mat-flat-button
-      type="button"
-      [disabled]="!hasLoaded() || isLoading()"
-      (click)="openForm(null)"
-    >
-      {{ 'dwellings.list.add' | transloco }}
-    </button>
-  </div>
-}
+<div class="flex flex-wrap items-center justify-between gap-3">
+  <h1 #heading tabindex="-1" class="text-xl font-semibold">
+    {{ 'dwellings.list.title' | transloco }}
+  </h1>
+  <button
+    mat-flat-button
+    type="button"
+    [disabled]="!hasLoaded() || isLoading()"
+    (click)="openForm(null)"
+  >
+    {{ 'dwellings.list.add' | transloco }}
+  </button>
+</div>
 
 @if (isLoading()) {
   <p role="status" class="my-3">{{ 'dwellings.list.loading' | transloco }}</p>
@@ -35,12 +27,7 @@
 @if (hasLoaded()) {
   @if (dwellings().length === 0) {
     <p class="my-3">{{ 'dwellings.list.empty' | transloco }}</p>
-    @if (isHome()) {
-      <a mat-flat-button routerLink="/dwellings" [queryParams]="{ add: true }">
-        {{ 'dwellings.list.add' | transloco }}
-      </a>
-    }
-  } @else if (!isHome()) {
+  } @else {
     <ul class="mt-4 grid gap-3">
       @for (dwelling of dwellings(); track dwelling.id) {
         <li class="dwelling rounded-lg border p-3">
@@ -78,79 +65,77 @@
   }
 }
 
-@if (!isHome()) {
-  <dialog
-    #formDialog
-    aria-labelledby="dwelling-form-title"
-    (cancel)="preventCancelWhileLoading($event)"
-  >
-    <h2 id="dwelling-form-title" class="text-lg font-semibold">
-      {{ (editing() ? 'dwellings.list.edit' : 'dwellings.list.add') | transloco }}
-    </h2>
-    <form [formGroup]="form" (ngSubmit)="save()" class="mt-4 grid gap-3" novalidate>
-      <label class="grid gap-1">
-        {{ 'dwellings.form.name' | transloco }}
-        <input
-          formControlName="name"
-          required
-          autofocus
-          [attr.aria-invalid]="form.controls.name.touched && form.controls.name.invalid"
-          [attr.aria-describedby]="
-            form.controls.name.touched && form.controls.name.invalid ? 'dwelling-name-error' : null
-          "
-        />
-      </label>
-      @if (form.controls.name.touched && form.controls.name.invalid) {
-        <p id="dwelling-name-error" class="error" role="alert">
-          {{ 'dwellings.form.nameRequired' | transloco }}
-        </p>
-      }
-      <label class="grid gap-1">
-        {{ 'dwellings.form.reference' | transloco }}
-        <input formControlName="cadastralReference" />
-      </label>
-      @if (formDialog.open && error(); as message) {
-        <p role="alert" class="error">{{ message }}</p>
-      }
-      <div class="flex flex-wrap gap-2">
-        <button mat-button type="button" [disabled]="isLoading()" (click)="formDialog.close()">
-          {{ 'dwellings.form.cancel' | transloco }}
-        </button>
-        <button mat-flat-button type="submit" [disabled]="isLoading() || !hasLoaded()">
-          {{ 'dwellings.form.save' | transloco }}
-        </button>
-      </div>
-    </form>
-  </dialog>
-
-  <dialog
-    #deleteDialog
-    aria-labelledby="dwelling-delete-title"
-    aria-describedby="dwelling-delete-text"
-    (cancel)="preventCancelWhileLoading($event)"
-  >
-    <h2 id="dwelling-delete-title" class="text-lg font-semibold">
-      {{ 'dwellings.delete.title' | transloco }}
-    </h2>
-    <p id="dwelling-delete-text" class="my-3">
-      {{ 'dwellings.delete.confirm' | transloco: { name: deleting()?.name } }}
-    </p>
-    @if (deleteDialog.open && error(); as message) {
+<dialog
+  #formDialog
+  aria-labelledby="dwelling-form-title"
+  (cancel)="preventCancelWhileLoading($event)"
+>
+  <h2 id="dwelling-form-title" class="text-lg font-semibold">
+    {{ (editing() ? 'dwellings.list.edit' : 'dwellings.list.add') | transloco }}
+  </h2>
+  <form [formGroup]="form" (ngSubmit)="save()" class="mt-4 grid gap-3" novalidate>
+    <label class="grid gap-1">
+      {{ 'dwellings.form.name' | transloco }}
+      <input
+        formControlName="name"
+        required
+        autofocus
+        [attr.aria-invalid]="form.controls.name.touched && form.controls.name.invalid"
+        [attr.aria-describedby]="
+          form.controls.name.touched && form.controls.name.invalid ? 'dwelling-name-error' : null
+        "
+      />
+    </label>
+    @if (form.controls.name.touched && form.controls.name.invalid) {
+      <p id="dwelling-name-error" class="error" role="alert">
+        {{ 'dwellings.form.nameRequired' | transloco }}
+      </p>
+    }
+    <label class="grid gap-1">
+      {{ 'dwellings.form.reference' | transloco }}
+      <input formControlName="cadastralReference" />
+    </label>
+    @if (formDialog.open && error(); as message) {
       <p role="alert" class="error">{{ message }}</p>
     }
     <div class="flex flex-wrap gap-2">
-      <button
-        mat-button
-        type="button"
-        autofocus
-        [disabled]="isLoading()"
-        (click)="deleteDialog.close()"
-      >
+      <button mat-button type="button" [disabled]="isLoading()" (click)="formDialog.close()">
         {{ 'dwellings.form.cancel' | transloco }}
       </button>
-      <button mat-flat-button type="button" [disabled]="isLoading()" (click)="delete()">
-        {{ 'dwellings.list.delete' | transloco }}
+      <button mat-flat-button type="submit" [disabled]="isLoading() || !hasLoaded()">
+        {{ 'dwellings.form.save' | transloco }}
       </button>
     </div>
-  </dialog>
-}
+  </form>
+</dialog>
+
+<dialog
+  #deleteDialog
+  aria-labelledby="dwelling-delete-title"
+  aria-describedby="dwelling-delete-text"
+  (cancel)="preventCancelWhileLoading($event)"
+>
+  <h2 id="dwelling-delete-title" class="text-lg font-semibold">
+    {{ 'dwellings.delete.title' | transloco }}
+  </h2>
+  <p id="dwelling-delete-text" class="my-3">
+    {{ 'dwellings.delete.confirm' | transloco: { name: deleting()?.name } }}
+  </p>
+  @if (deleteDialog.open && error(); as message) {
+    <p role="alert" class="error">{{ message }}</p>
+  }
+  <div class="flex flex-wrap gap-2">
+    <button
+      mat-button
+      type="button"
+      autofocus
+      [disabled]="isLoading()"
+      (click)="deleteDialog.close()"
+    >
+      {{ 'dwellings.form.cancel' | transloco }}
+    </button>
+    <button mat-flat-button type="button" [disabled]="isLoading()" (click)="delete()">
+      {{ 'dwellings.list.delete' | transloco }}
+    </button>
+  </div>
+</dialog>

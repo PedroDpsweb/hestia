@@ -12,6 +12,7 @@ describe('AuthStore', () => {
   let store: Store;
   let userChangeListener: ((user: SignedInUser | null) => void) | undefined;
   const authService = {
+    consumeReturnPath: vi.fn(() => null),
     currentUser: vi.fn<() => Promise<SignedInUser | null>>(),
     onUserChange: vi.fn((listener: (user: SignedInUser | null) => void) => {
       userChangeListener = listener;
