@@ -6,11 +6,16 @@ export interface Room {
   name: string;
 }
 
+export interface Floor {
+  id: string;
+  name: string;
+}
+
 @Injectable()
 export class RoomsService {
   private readonly client = inject(SupabaseService).client;
 
-  async load(dwellingId: string) {
+  async load(dwellingId: string, selectedFloorId?: string) {
     const { data: dwelling } = await this.client
       .from('spaces')
       .select('name')
@@ -19,10 +24,24 @@ export class RoomsService {
       .is('parent_id', null)
       .single()
       .throwOnError();
-    const { data: floorId } = await this.client
-      .rpc('ensure_main_floor', { dwelling_id: dwellingId })
+    const { data: floorRows } = await this.client
+      .rpc('list_dwelling_floors', { dwelling_id: dwellingId })
       .throwOnError();
-    const { data: rooms } = await this.client
+    const floors = floorRows as Floor[];
+    const floorId =
+      floors.find(({ id }) => id === selectedFloorId)?.id ??
+      (floors.length === 1 ? floors[0].id : null);
+
+    return {
+      dwellingName: dwelling.name as string,
+      floors,
+      floorId,
+      rooms: floorId ? await this.loadRooms(floorId) : [],
+    };
+  }
+
+  private async loadRooms(floorId: string) {
+    const { data } = await this.client
       .from('spaces')
       .select('id,name')
       .eq('parent_id', floorId)
@@ -30,11 +49,32 @@ export class RoomsService {
       .order('name')
       .order('id')
       .throwOnError();
-    return {
-      dwellingName: dwelling.name as string,
-      floorId: floorId as string,
-      rooms: rooms as Room[],
-    };
+    return data as Room[];
+  }
+
+  async saveFloor(dwellingId: string, id: string | null, name: string) {
+    const write =
+      id === null
+        ? this.client.from('spaces').insert({ kind: 'floor', parent_id: dwellingId, name })
+        : this.client
+            .from('spaces')
+            .update({ name })
+            .eq('parent_id', dwellingId)
+            .eq('kind', 'floor')
+            .eq('id', id);
+    const { data } = await write.select('id,name').single().throwOnError();
+    return data as Floor;
+  }
+
+  async deleteFloor(dwellingId: string, id: string, name: string, roomIds: string[]) {
+    await this.client
+      .rpc('delete_dwelling_floor', {
+        dwelling_id: dwellingId,
+        floor_id: id,
+        confirmed_name: name,
+        confirmed_rooms: roomIds,
+      })
+      .throwOnError();
   }
 
   async save(floorId: string, id: string | null, name: string) {

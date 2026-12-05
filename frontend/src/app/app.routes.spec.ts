@@ -22,7 +22,9 @@ describe('Hestia navigation', () => {
   const floorId = '10000000-0000-4000-8000-000000000002';
   const roomsPath = '/dwellings/' + dwelling.id + '/rooms';
   let rooms: { id: string; name: string }[];
-  const rpc = vi.fn(() => ({ throwOnError: async () => ({ data: floorId }) }));
+  const rpc = vi.fn(() => ({
+    throwOnError: async () => ({ data: [{ id: floorId, name: 'Main floor' }] }),
+  }));
   const document = {
     id: 'document-id',
     title: 'Nota simple sintética.pdf',
@@ -173,7 +175,7 @@ describe('Hestia navigation', () => {
     await harness.navigateByUrl('/');
     await settle();
     expect(router.url).toBe(roomsPath);
-    expect(rpc).toHaveBeenCalledWith('ensure_main_floor', { dwelling_id: dwelling.id });
+    expect(rpc).toHaveBeenCalledWith('list_dwelling_floors', { dwelling_id: dwelling.id });
     await waitForText('Todavía no hay estancias');
 
     await harness.navigateByUrl('/dwellings');
@@ -187,6 +189,7 @@ describe('Hestia navigation', () => {
     expect(router.url).toBe(roomsPath);
 
     await waitForText('Todavía no hay estancias');
+    expect(harness.routeNativeElement?.querySelector('app-rooms select')).toBeNull();
     const dialog = harness.routeNativeElement!.querySelector<HTMLDialogElement>('dialog')!;
     dialog.showModal = () => dialog.setAttribute('open', '');
     dialog.close = () => dialog.removeAttribute('open');

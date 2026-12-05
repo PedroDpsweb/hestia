@@ -83,6 +83,9 @@ declare
   dwelling_id constant uuid := '10000000-0000-4000-8000-000000000001';
   floor_id uuid;
   room_id uuid;
+  added_floor uuid;
+  added_room uuid;
+  linked_table text;
 begin
   select id into strict floor_id from public.spaces where parent_id = dwelling_id and kind = 'floor';
   if public.ensure_main_floor(dwelling_id) <> floor_id then
@@ -105,27 +108,44 @@ begin
   exception when check_violation then null;
   end;
 
-  delete from public.spaces where id = floor_id;
-  if exists (select 1 from public.spaces where id = room_id) then
-    raise exception 'deleting the floor did not cascade to its room';
+  begin
+    delete from public.spaces where id = floor_id;
+    raise exception 'last floor was deleted';
+  exception when sqlstate 'PT409' then null;
+  end;
+  insert into public.spaces (kind, parent_id, name) values ('floor', dwelling_id, 'Second floor')
+    returning id into added_floor;
+  if (select count(*) from public.list_dwelling_floors(dwelling_id)) <> 2 then
+    raise exception 'multiple floors were not returned';
   end if;
-
-  -- A floorless dwelling can predate the trigger.
-  floor_id := public.ensure_main_floor(dwelling_id);
-  if public.ensure_main_floor(dwelling_id) <> floor_id
-     or (select count(*) from public.spaces where parent_id = dwelling_id) <> 1 then
-    raise exception 'floor initialization not idempotent';
-  end if;
-  insert into public.spaces (kind, parent_id, name) values ('floor', dwelling_id, 'Second floor');
   begin
     perform public.ensure_main_floor(dwelling_id);
     raise exception 'a main floor was guessed';
   exception when sqlstate 'PT409' then null;
   end;
-  if (select count(*) from public.spaces where parent_id = dwelling_id) <> 2 then
-    raise exception 'ambiguous existing floors were modified';
+  insert into public.spaces (kind, parent_id, name) values ('room', added_floor, 'Office')
+    returning id into added_room;
+  begin
+    perform public.delete_dwelling_floor(dwelling_id, added_floor, 'Second floor', '{}'::uuid[]);
+    raise exception 'unconfirmed room was deleted';
+  exception when sqlstate 'PT409' then null;
+  end;
+  foreach linked_table in array array['documents', 'contracts', 'expenses', 'elements', 'floor_plans'] loop
+    execute format('update public.%I set space_id = $1 where space_id = $2', linked_table)
+      using added_room, dwelling_id;
+    begin
+      perform public.delete_dwelling_floor(dwelling_id, added_floor, 'Second floor', array[added_room]);
+      raise exception 'linked data was deleted from %', linked_table;
+    exception when sqlstate 'PT422' then null;
+    end;
+    execute format('update public.%I set space_id = $1 where space_id = $2', linked_table)
+      using dwelling_id, added_room;
+  end loop;
+  perform public.delete_dwelling_floor(dwelling_id, added_floor, 'Second floor', array[added_room]);
+  if exists (select 1 from public.spaces where id in (added_floor, added_room))
+      or not exists (select 1 from public.spaces where id = room_id) then
+    raise exception 'floor deletion did not preserve unrelated rooms';
   end if;
-  insert into public.spaces (kind, parent_id, name) values ('room', floor_id, 'Kitchen');
 end
 $$;
 
