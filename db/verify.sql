@@ -4,6 +4,29 @@
 
 begin;
 
+do $$
+declare
+  bucket_public boolean;
+  bucket_file_size_limit bigint;
+  bucket_allowed_mime_types text[];
+begin
+  select public, file_size_limit, allowed_mime_types
+  into bucket_public, bucket_file_size_limit, bucket_allowed_mime_types
+  from storage.buckets
+  where id = 'documents';
+
+  if bucket_public is distinct from false then
+    raise exception 'documents bucket must be private';
+  end if;
+  if bucket_file_size_limit is distinct from 10485760 then
+    raise exception 'documents bucket must limit files to 10 MiB';
+  end if;
+  if bucket_allowed_mime_types is distinct from array['application/pdf']::text[] then
+    raise exception 'documents bucket must allow PDF files only';
+  end if;
+end
+$$;
+
 insert into auth.users (id, email, aud, role)
 values
   ('00000000-0000-4000-8000-00000000000a', 'owner-a@verify.invalid', 'authenticated', 'authenticated'),
@@ -11,11 +34,13 @@ values
 
 set local role authenticated;
 
--- Owner A creates one row in every table, plus a stored object.
+-- Owner A creates multiple dwellings, one row in every other table, plus a stored object.
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000a","role":"authenticated"}', true);
 
 insert into public.spaces (id, kind, name)
-values ('10000000-0000-4000-8000-000000000001', 'dwelling', 'Home of A');
+values
+  ('10000000-0000-4000-8000-000000000001', 'dwelling', 'Home of A'),
+  ('10000000-0000-4000-8000-000000000002', 'dwelling', 'Parking of A');
 
 insert into public.documents (id, title, storage_path, mime_type, space_id)
 values ('20000000-0000-4000-8000-000000000001', 'Nota simple',
@@ -45,8 +70,8 @@ values ('documents', '00000000-0000-4000-8000-00000000000a/nota-simple.pdf');
 
 do $$
 begin
-  if (select count(*) from public.spaces) <> 1 then
-    raise exception 'owner A cannot read back their own space';
+  if (select count(*) from public.spaces where kind = 'dwelling') <> 2 then
+    raise exception 'owner A cannot create and read back multiple dwellings';
   end if;
 end
 $$;

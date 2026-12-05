@@ -16,10 +16,24 @@
     "nameRequired": "Introduce un nombre.",
     "reference": "Referencia catastral (opcional)",
     "cancel": "Cancelar",
-    "save": "Guardar"
+    "save": "Guardar",
+    "notaSimple": "Nota simple (opcional)",
+    "notaSimpleHelp": "Solo PDF, hasta 10 MiB. El archivo se conserva en almacenamiento privado."
   },
   "delete": {
     "title": "Borrar vivienda",
-    "confirm": "¿Quieres borrar «{{name}}»? Esta acción no se puede deshacer."
+    "confirm": "¿Quieres borrar «{{name}}» y sus documentos adjuntos? Esta acción no se puede deshacer."
+  },
+  "documents": {
+    "title": "Documentos",
+    "description": "Aquí se conservan los archivos adjuntos a tu vivienda.",
+    "loading": "Cargando documentos…",
+    "empty": "Todavía no has añadido documentos.",
+    "download": "Descargar"
+  },
+  "errors": {
+    "invalidPdf": "Elige un archivo PDF válido.",
+    "fileTooLarge": "El archivo debe ocupar 10 MiB o menos.",
+    "generic": "No se pudo completar la operación. Inténtalo de nuevo."
   }
 }

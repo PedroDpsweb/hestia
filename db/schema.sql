@@ -1,4 +1,4 @@
--- Hestia database. This file is the database: change it, then rebuild with reset.sql + schema.sql.
+-- Canonical schema for fresh databases; deployed changes also need a non-destructive migration.
 -- Every table is owned by one user (user_id) and isolated by RLS. Composite foreign keys
 -- (child_id, user_id) make a row unable to point at another user's row, because foreign-key
 -- checks bypass RLS.
@@ -144,9 +144,12 @@ end
 $$;
 
 -- Storage: private bucket; objects live under "{user_id}/..." and only their owner reaches them.
-insert into storage.buckets (id, name, public)
-values ('documents', 'documents', false)
-on conflict (id) do nothing;
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('documents', 'documents', false, 10485760, array['application/pdf'])
+on conflict (id) do update set
+  public = false,
+  file_size_limit = excluded.file_size_limit,
+  allowed_mime_types = excluded.allowed_mime_types;
 
 create policy documents_bucket_owner_only on storage.objects for all to authenticated
   using (bucket_id = 'documents' and (storage.foldername(name))[1] = (select auth.uid())::text)

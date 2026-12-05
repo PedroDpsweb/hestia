@@ -41,6 +41,13 @@ CRUD. El shell no importa el slice.
   `user_id`. El aislamiento depende de las políticas existentes de
   [RLS](../../../db/schema.sql). La referencia es un dato opcional editable.
 
+## Documentos
+
+El alta de una vivienda permite adjuntar una nota simple en PDF de hasta 10 MiB.
+Documentos lista los archivos del propietario y los descarga con una URL firmada
+de corta duración. La navegación inferior en móvil y lateral en escritorio
+enlaza a Viviendas y Documentos, y el título devuelve a Inicio.
+
 ## Open questions
 
 - ¿Qué debe ocurrir al borrar una vivienda cuando tenga estancias, documentos, contratos

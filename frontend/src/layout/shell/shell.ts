@@ -18,10 +18,10 @@ import { LanguageQuery } from '@kernel/language/store/language.query';
     MatToolbarModule,
     MatButtonModule,
     MatButtonToggleModule,
-    TranslocoPipe,
     RouterLink,
     RouterLinkActive,
     RouterOutlet,
+    TranslocoPipe,
   ],
   templateUrl: './shell.html',
   styleUrl: './shell.scss',
@@ -31,6 +31,10 @@ export class Shell {
   private readonly router = inject(Router);
 
   readonly supportedLanguages = SUPPORTED_LANGUAGES;
+  readonly navigationItems = [
+    { route: '/dwellings', label: 'shell.navigation.dwelling' },
+    { route: '/documents', label: 'shell.navigation.documents' },
+  ];
   readonly activeLanguage = this.store.selectSignal(LanguageQuery.activeLanguage);
   readonly user = this.store.selectSignal(AuthQuery.user);
   readonly isAuthLoading = this.store.selectSignal(AuthQuery.isLoading);

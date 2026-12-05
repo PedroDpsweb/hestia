@@ -1,0 +1,42 @@
+:host {
+  display: block;
+}
+
+.documents-page {
+  display: grid;
+  gap: 1.5rem;
+  max-width: 48rem;
+  margin-inline: auto;
+}
+
+.documents-list {
+  display: grid;
+  gap: 1rem;
+}
+
+.document-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 0.75rem;
+  background: var(--mat-sys-surface-container-low);
+}
+
+.document-card h2,
+.document-card p {
+  overflow-wrap: anywhere;
+  margin: 0;
+}
+
+.documents-error {
+  color: var(--hestia-color-error);
+}
+
+@media (min-width: 40rem) {
+  .document-card {
+    padding: 1.5rem;
+  }
+}
