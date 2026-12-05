@@ -8,11 +8,16 @@ import { Dwellings } from './pages/dwellings/dwellings';
 export const dwellingsRoutes: Routes = [
   {
     path: '',
+    pathMatch: 'full',
     providers: [
       provideStates([DwellingsStore]),
       provideTranslocoScope('dwellings'),
       DwellingsService,
     ],
     component: Dwellings,
+  },
+  {
+    path: ':dwellingId/rooms',
+    loadChildren: () => import('./pages/rooms/rooms.routes').then((module) => module.roomsRoutes),
   },
 ];

@@ -11,7 +11,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Actions, Store, ofActionSuccessful } from '@ngxs/store';
 import { Dwelling } from '@app/features/dwellings/internal/models/dwelling.model';
@@ -24,7 +24,7 @@ import { DwellingsQuery } from '@app/features/dwellings/internal/store/dwellings
 
 @Component({
   selector: 'app-dwellings',
-  imports: [MatButtonModule, ReactiveFormsModule, TranslocoPipe],
+  imports: [MatButtonModule, ReactiveFormsModule, RouterLink, TranslocoPipe],
   templateUrl: './dwellings.html',
   styleUrl: './dwellings.scss',
 })

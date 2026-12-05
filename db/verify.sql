@@ -70,9 +70,62 @@ values ('documents', '00000000-0000-4000-8000-00000000000a/nota-simple.pdf');
 
 do $$
 begin
-  if (select count(*) from public.spaces where kind = 'dwelling') <> 2 then
+  if (select count(*) from public.spaces where kind = 'dwelling') <> 2
+     or (select count(*) from public.spaces where kind = 'floor') <> 2 then
     raise exception 'owner A cannot create and read back multiple dwellings';
   end if;
+end
+$$;
+
+-- Owner A uses the main floor without duplicating it, then checks the room hierarchy.
+do $$
+declare
+  dwelling_id constant uuid := '10000000-0000-4000-8000-000000000001';
+  floor_id uuid;
+  room_id uuid;
+begin
+  select id into strict floor_id from public.spaces where parent_id = dwelling_id and kind = 'floor';
+  if public.ensure_main_floor(dwelling_id) <> floor_id then
+    raise exception 'main floor was not reused';
+  end if;
+
+  insert into public.spaces (kind, parent_id, name)
+  values ('room', floor_id, 'Kitchen') returning id into room_id;
+  update public.spaces set name = 'Dining room' where id = room_id;
+  if not found then raise exception 'owner cannot rename own room'; end if;
+
+  begin
+    insert into public.spaces (kind, parent_id, name) values ('room', dwelling_id, 'Invalid room');
+    raise exception 'a room was attached directly to a dwelling';
+  exception when check_violation then null;
+  end;
+  begin
+    update public.spaces set parent_id = room_id where id = floor_id;
+    raise exception 'a floor was moved below a room';
+  exception when check_violation then null;
+  end;
+
+  delete from public.spaces where id = floor_id;
+  if exists (select 1 from public.spaces where id = room_id) then
+    raise exception 'deleting the floor did not cascade to its room';
+  end if;
+
+  -- A floorless dwelling can predate the trigger.
+  floor_id := public.ensure_main_floor(dwelling_id);
+  if public.ensure_main_floor(dwelling_id) <> floor_id
+     or (select count(*) from public.spaces where parent_id = dwelling_id) <> 1 then
+    raise exception 'floor initialization not idempotent';
+  end if;
+  insert into public.spaces (kind, parent_id, name) values ('floor', dwelling_id, 'Second floor');
+  begin
+    perform public.ensure_main_floor(dwelling_id);
+    raise exception 'a main floor was guessed';
+  exception when sqlstate 'PT409' then null;
+  end;
+  if (select count(*) from public.spaces where parent_id = dwelling_id) <> 2 then
+    raise exception 'ambiguous existing floors were modified';
+  end if;
+  insert into public.spaces (kind, parent_id, name) values ('room', floor_id, 'Kitchen');
 end
 $$;
 
@@ -101,6 +154,12 @@ begin
       raise exception 'owner B deleted % row(s) of A in %', affected_rows, owned_table;
     end if;
   end loop;
+
+  begin
+    perform public.ensure_main_floor('10000000-0000-4000-8000-000000000001');
+    raise exception 'owner B resolved the floor of owner A';
+  exception when sqlstate 'PT404' then null;
+  end;
 
   if exists (select 1 from storage.objects where bucket_id = 'documents') then
     raise exception 'owner B sees an object of A in the documents bucket';

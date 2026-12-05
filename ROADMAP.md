@@ -1,12 +1,12 @@
 # Roadmap
 
-_Date: 2026-11-29_
+_Date: 2026-12-05_
 _Status: requires author review_
 
 Hestia turns a home's floor plan into the place where everything about the home lives: what
 is in each room, what the home costs, which contracts keep it running, and the papers that
 prove it — with indicators that make the whole picture readable at a glance. v1 serves one
-owner and one dwelling; the space tree is built to grow to a building and a town.
+owner with multiple dwellings; the space tree is built to grow to a building and a town.
 
 Stack: Angular · NGXS · Angular Material · Tailwind · Transloco · Supabase · Vercel.
 
@@ -36,8 +36,9 @@ Stack: Angular · NGXS · Angular Material · Tailwind · Transloco · Supabase 
 - [x] Sign-in page and `authGuard` on the shell
 - [x] Remove the frontend anonymous-entry workaround (frontend `architecture.md` → Auth)
 - [x] Disable anonymous sign-ins in Supabase Auth settings
-- [ ] Create the dwelling from its cadastral reference
-- [ ] Floors and rooms as a tree under the dwelling
+- [x] Manage dwellings with an optional cadastral reference
+- [ ] Manage rooms on the main floor of each dwelling
+- [ ] Manage additional floors
 
 ## Phase 2 — Floor plan and elements
 

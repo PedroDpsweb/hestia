@@ -42,6 +42,13 @@
             </p>
           }
           <div class="mt-2 flex flex-wrap gap-2">
+            <a
+              mat-button
+              [routerLink]="['/dwellings', dwelling.id, 'rooms']"
+              [attr.aria-label]="'dwellings.rooms.linkNamed' | transloco: { name: dwelling.name }"
+            >
+              {{ 'dwellings.rooms.title' | transloco }}
+            </a>
             <button
               mat-button
               type="button"

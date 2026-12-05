@@ -35,5 +35,22 @@
     "invalidPdf": "Elige un archivo PDF válido.",
     "fileTooLarge": "El archivo debe ocupar 10 MiB o menos.",
     "generic": "No se pudo completar la operación. Inténtalo de nuevo."
+  },
+  "rooms": {
+    "title": "Estancias",
+    "linkNamed": "Estancias de {{name}}",
+    "back": "Volver a viviendas",
+    "add": "Añadir estancia",
+    "loading": "Cargando estancias…",
+    "empty": "Todavía no hay estancias.",
+    "rename": "Renombrar",
+    "renameNamed": "Renombrar {{name}}",
+    "deleteTitle": "Borrar estancia",
+    "confirm": "¿Quieres borrar «{{name}}»? Esta acción no se puede deshacer.",
+    "ambiguous": "Esta vivienda tiene varias plantas y no hay una planta principal identificada.",
+    "unavailable": "Esta vivienda no está disponible.",
+    "loadError": "No se pudieron cargar las estancias.",
+    "writeError": "No se pudo guardar el cambio. Inténtalo de nuevo.",
+    "invalidHierarchy": "Esta vivienda tiene espacios fuera de sus plantas."
   }
 }
