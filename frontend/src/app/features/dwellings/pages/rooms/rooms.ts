@@ -2,6 +2,7 @@ import {
   afterNextRender,
   Injector,
   Component,
+  computed,
   DestroyRef,
   ElementRef,
   effect,
@@ -17,9 +18,9 @@ import { MatButtonModule } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Actions, Store, ofActionSuccessful } from '@ngxs/store';
-import { DeleteRoom, LoadRooms, SaveRoom } from './rooms.actions';
+import { DeleteFloor, DeleteRoom, LoadRooms, SaveFloor, SaveRoom } from './rooms.actions';
 import { RoomsQuery } from './rooms.query';
-import { Room } from './rooms.service';
+import { Floor, Room } from './rooms.service';
 
 @Component({
   selector: 'app-rooms',
@@ -36,6 +37,11 @@ export class Rooms {
   readonly dwellingId = input.required<string>();
   readonly page = this.store.selectSignal(RoomsQuery.page);
   readonly room = signal<Room | null>(null);
+  readonly editingFloor = signal(false);
+  readonly selectedFloor = computed(() =>
+    this.page().floors.find((floor) => floor.id === this.page().floorId),
+  );
+  readonly confirmedRoomIds = signal<string[]>([]);
   readonly isDeleting = signal(false);
   readonly form = inject(FormBuilder).nonNullable.group({
     name: [
@@ -54,22 +60,38 @@ export class Rooms {
       });
     });
     inject(Actions)
-      .pipe(ofActionSuccessful(SaveRoom, DeleteRoom), takeUntilDestroyed(inject(DestroyRef)))
+      .pipe(
+        ofActionSuccessful(SaveRoom, DeleteRoom, SaveFloor, DeleteFloor),
+        takeUntilDestroyed(inject(DestroyRef)),
+      )
       .subscribe((action) => {
-        if (action.dwellingId !== this.dwellingId() || this.page().error || this.page().isLoading)
+        const error = this.page().error?.key;
+        if (
+          action.dwellingId !== this.dwellingId() ||
+          this.page().isLoading ||
+          (error && !(action instanceof DeleteFloor && error === 'loadError'))
+        )
           return;
         if (this.dialog()?.nativeElement.open) {
           this.dialog()?.nativeElement.close();
-          if (action instanceof DeleteRoom) this.heading()?.nativeElement.focus();
+          if (action instanceof DeleteRoom || action instanceof DeleteFloor)
+            this.heading()?.nativeElement.focus();
         }
       });
   }
 
-  load(): void {
-    this.store.dispatch(new LoadRooms(this.dwellingId()));
+  load(floorId?: string): void {
+    this.dialog()?.nativeElement.close();
+    this.store.dispatch(new LoadRooms(this.dwellingId(), floorId));
   }
 
-  open(room: Room | null, isDeleting = false): void {
+  openFloor(floor: Floor | null, isDeleting = false): void {
+    this.confirmedRoomIds.set(this.page().rooms.map(({ id }) => id));
+    this.open(floor, isDeleting, true);
+  }
+
+  open(room: Room | null, isDeleting = false, editingFloor = false): void {
+    this.editingFloor.set(editingFloor);
     this.room.set(room);
     this.isDeleting.set(isDeleting);
     this.form.reset({ name: room?.name ?? '' });
@@ -90,19 +112,23 @@ export class Rooms {
       this.form.markAllAsTouched();
       return;
     }
+    const id = this.room()?.id ?? null;
+    const name = this.form.controls.name.value.trim();
     this.store.dispatch(
-      new SaveRoom(
-        this.dwellingId(),
-        this.room()?.id ?? null,
-        this.form.controls.name.value.trim(),
-      ),
+      this.editingFloor()
+        ? new SaveFloor(this.dwellingId(), id, name)
+        : new SaveRoom(this.dwellingId(), id, name),
     );
   }
 
   delete(): void {
-    const room = this.room();
-    if (room && !this.page().isLoading)
-      this.store.dispatch(new DeleteRoom(this.dwellingId(), room.id));
+    const item = this.room();
+    if (!item || this.page().isLoading) return;
+    this.store.dispatch(
+      this.editingFloor()
+        ? new DeleteFloor(this.dwellingId(), item.id, item.name, this.confirmedRoomIds())
+        : new DeleteRoom(this.dwellingId(), item.id),
+    );
   }
 
   preventCancelWhileLoading(event: Event): void {

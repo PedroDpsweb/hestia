@@ -43,10 +43,15 @@ describe('RoomsStore', () => {
     expect(store.selectSnapshot(RoomsQuery.page).rooms).toEqual([]);
   });
 
-  it('blocks writes if the floor is ambiguous', async () => {
-    service.load.mockRejectedValue({ code: 'PT409' });
+  it('blocks room writes before selecting a floor', async () => {
+    service.load.mockResolvedValue({
+      dwellingName: 'Home',
+      floors: [{ id: 'a' }, { id: 'b' }],
+      floorId: null,
+      rooms: [],
+    });
     await firstValueFrom(store.dispatch(new LoadRooms('home')));
-    expect(store.selectSnapshot(RoomsQuery.page).error?.key).toBe('ambiguous');
+    expect(store.selectSnapshot(RoomsQuery.page).floorId).toBeNull();
     await firstValueFrom(store.dispatch(new SaveRoom('home', null, 'Kitchen')));
     expect(service.save).not.toHaveBeenCalled();
   });

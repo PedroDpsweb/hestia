@@ -37,7 +37,7 @@ Stack: Angular · NGXS · Angular Material · Tailwind · Transloco · Supabase 
 - [x] Remove the frontend anonymous-entry workaround (frontend `architecture.md` → Auth)
 - [x] Disable anonymous sign-ins in Supabase Auth settings
 - [x] Manage dwellings with an optional cadastral reference
-- [ ] Manage rooms on the main floor of each dwelling
+- [x] Manage rooms on the main floor of each dwelling
 - [ ] Manage additional floors
 
 ## Phase 2 — Floor plan and elements

@@ -49,31 +49,28 @@ enlaza a Viviendas y Documentos, y el título devuelve a Inicio.
 
 ## Estancias de la vivienda
 
-Desde cada vivienda, «Estancias» abre `/dwellings/:dwellingId/rooms`. La ruta se carga
-de forma diferida, requiere sesión y se conserva durante el retorno de Google. La
-pantalla permite listar, añadir, renombrar y borrar con confirmación las estancias
-de la planta principal. El nombre es obligatorio y se guarda recortado. No se
-muestran controles de plantas.
+Desde cada vivienda, «Estancias» abre `/dwellings/:dwellingId/rooms`. La ruta requiere
+sesión y se conserva durante el retorno de Google. Una vivienda nueva nace con una planta
+principal en la misma transacción. Si una vivienda antigua no tiene planta y su jerarquía
+es válida, se inicializa una sola vez.
 
-La creación de una vivienda añade una «Planta principal» en la misma transacción.
-Para una vivienda existente, abrir Estancias reutiliza su única planta y, si no
-tiene ninguna, la inicializa bajo un bloqueo de la vivienda. Las llamadas repetidas
-o simultáneas reutilizan esa misma fila. Si hay varias plantas y ninguna principal
-identificada, la pantalla informa de la situación y deja todas las filas intactas.
-La política para elegir una principal cuando se gestione más de una se decide con
-esa función. Si ya existen espacios enlazados directamente a la vivienda fuera de
-la jerarquía prevista, se informa del problema y se preservan sin intentar moverlos.
+Con una planta se muestran sus estancias directamente, sin selector, y «Añadir planta»
+está disponible. Con varias se pide seleccionar una explícitamente, también para datos
+antiguos con varias plantas. No se deduce cuál era la principal. Al añadir una planta
+se selecciona la que se acaba de crear. Se pueden crear, renombrar y borrar plantas y
+gestionar las estancias de la planta seleccionada. Los nombres se guardan recortados.
 
-La base conserva la jerarquía vivienda → planta → estancia para nuevas escrituras.
-Las consultas se ejecutan con RLS del propietario y se acotan a la planta resuelta.
-En el borrado se conserva la cascada existente. La política general para espacios con
-documentos, gastos u otros datos asociados sigue abierta.
-
-Se comprueban el alta atómica, la inicialización idempotente, el rechazo de
-jerarquías inválidas y de acceso cruzado, y desde móvil el acceso, la persistencia
-de altas y cambios, y la cancelación y confirmación del borrado.
+La última planta no se puede borrar mientras exista la vivienda. Para borrar otra, la
+confirmación identifica la planta y el número de estancias que se borrarán juntas.
+Cancelar conserva todo. La base comprueba el nombre y los identificadores de las
+estancias confirmadas antes de borrar y exige una nueva confirmación si cambiaron.
+Si la planta o sus estancias tienen documentos, contratos, gastos, elementos o planos,
+o contienen una jerarquía antigua incompatible, se bloquea el borrado completo.
+Las operaciones respetan la propiedad y la jerarquía de la vivienda.
 
 ## Open questions
 
 - ¿Qué debe ocurrir al borrar una vivienda cuando tenga estancias, documentos, contratos
   o gastos asociados? El CRUD conserva las reglas de cascada del esquema.
+- ¿Cómo se gestionarán los datos vinculados si se quiere borrar una planta?
+- Archivar una vivienda para retirarla de la lista activa sin perder su historial, con opción de restaurarla.

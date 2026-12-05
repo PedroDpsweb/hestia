@@ -47,10 +47,17 @@
     "renameNamed": "Renombrar {{name}}",
     "deleteTitle": "Borrar estancia",
     "confirm": "¿Quieres borrar «{{name}}»? Esta acción no se puede deshacer.",
-    "ambiguous": "Esta vivienda tiene varias plantas y no hay una planta principal identificada.",
     "unavailable": "Esta vivienda no está disponible.",
     "loadError": "No se pudieron cargar las estancias.",
     "writeError": "No se pudo guardar el cambio. Inténtalo de nuevo.",
-    "invalidHierarchy": "Esta vivienda tiene espacios fuera de sus plantas."
+    "invalidHierarchy": "Esta vivienda tiene espacios fuera de sus plantas.",
+    "floor": "Planta",
+    "chooseFloor": "Selecciona una planta",
+    "addFloor": "Añadir planta",
+    "renameFloor": "Renombrar planta",
+    "deleteFloor": "Borrar planta",
+    "confirmFloor": "¿Quieres borrar «{{name}}»? Estancias que se borrarán: {{count}}. Esta acción no se puede deshacer.",
+    "floorChanged": "La planta o sus estancias han cambiado. Recarga y confirma de nuevo.",
+    "floorLinked": "La planta o sus estancias tienen datos vinculados. No se ha borrado nada."
   }
 }

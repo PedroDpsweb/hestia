@@ -47,10 +47,17 @@
     "renameNamed": "Rename {{name}}",
     "deleteTitle": "Delete room",
     "confirm": "Delete “{{name}}”? This action cannot be undone.",
-    "ambiguous": "This dwelling has multiple floors and its main floor is not identified.",
     "unavailable": "This dwelling is unavailable.",
     "loadError": "Could not load the rooms.",
     "writeError": "Could not save the change. Try again.",
-    "invalidHierarchy": "This dwelling has spaces outside its floors."
+    "invalidHierarchy": "This dwelling has spaces outside its floors.",
+    "floor": "Floor",
+    "chooseFloor": "Choose a floor",
+    "addFloor": "Add floor",
+    "renameFloor": "Rename floor",
+    "deleteFloor": "Delete floor",
+    "confirmFloor": "Delete “{{name}}”? Rooms that will be deleted: {{count}}. This action cannot be undone.",
+    "floorChanged": "The floor or its rooms have changed. Reload and confirm again.",
+    "floorLinked": "The floor or its rooms have linked data. Nothing was deleted."
   }
 }
