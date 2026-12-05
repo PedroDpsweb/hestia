@@ -1,0 +1,114 @@
+<a mat-button routerLink="/dwellings">{{ 'dwellings.rooms.back' | transloco }}</a>
+<div class="mt-2 flex flex-wrap items-center justify-between gap-3">
+  <h1 #heading tabindex="-1" class="text-xl font-semibold">
+    {{ 'dwellings.rooms.title' | transloco }}
+  </h1>
+  @if (page().dwellingId === dwellingId() && page().floorId) {
+    <button mat-flat-button type="button" [disabled]="page().isLoading" (click)="open(null)">
+      {{ 'dwellings.rooms.add' | transloco }}
+    </button>
+  }
+</div>
+@if (page().dwellingId === dwellingId()) {
+  @if (page().dwellingName; as name) {
+    <p class="mt-2">{{ name }}</p>
+  }
+  @if (page().isLoading) {
+    <p role="status" class="my-3">{{ 'dwellings.rooms.loading' | transloco }}</p>
+  }
+  @if (page().error; as error) {
+    <p role="alert" class="error my-3">{{ 'dwellings.rooms.' + error.key | transloco }}</p>
+    @if (error.key === 'loadError') {
+      <button mat-button type="button" (click)="load()">
+        {{ 'dwellings.list.retry' | transloco }}
+      </button>
+    }
+  }
+  @if (page().floorId && page().rooms.length === 0 && !page().isLoading) {
+    <p class="my-3">{{ 'dwellings.rooms.empty' | transloco }}</p>
+  }
+  @if (page().rooms.length > 0) {
+    <ul class="mt-4 grid gap-3">
+      @for (room of page().rooms; track room.id) {
+        <li class="room rounded-lg border p-3">
+          <h2 class="font-semibold">{{ room.name }}</h2>
+          <div class="mt-2 flex flex-wrap gap-2">
+            <button
+              mat-button
+              type="button"
+              [disabled]="page().isLoading"
+              (click)="open(room)"
+              [attr.aria-label]="'dwellings.rooms.renameNamed' | transloco: { name: room.name }"
+            >
+              {{ 'dwellings.rooms.rename' | transloco }}
+            </button>
+            <button
+              mat-button
+              type="button"
+              [disabled]="page().isLoading"
+              (click)="open(room, true)"
+              [attr.aria-label]="'dwellings.list.deleteNamed' | transloco: { name: room.name }"
+            >
+              {{ 'dwellings.list.delete' | transloco }}
+            </button>
+          </div>
+        </li>
+      }
+    </ul>
+  }
+}
+<dialog #dialog aria-labelledby="room-dialog-title" (cancel)="preventCancelWhileLoading($event)">
+  <h2 id="room-dialog-title" class="text-lg font-semibold">
+    {{
+      (isDeleting()
+        ? 'dwellings.rooms.deleteTitle'
+        : room()
+          ? 'dwellings.rooms.rename'
+          : 'dwellings.rooms.add'
+      ) | transloco
+    }}
+  </h2>
+  @if (isDeleting()) {
+    <p class="my-3">{{ 'dwellings.rooms.confirm' | transloco: { name: room()?.name } }}</p>
+  }
+  <form
+    [formGroup]="form"
+    (ngSubmit)="isDeleting() ? delete() : save()"
+    class="mt-4 grid gap-3"
+    novalidate
+  >
+    <label class="grid gap-1" [hidden]="isDeleting()">
+      {{ 'dwellings.form.name' | transloco }}
+      <input
+        formControlName="name"
+        required
+        [attr.aria-invalid]="form.controls.name.touched && form.controls.name.invalid"
+        [attr.aria-describedby]="
+          form.controls.name.touched && form.controls.name.invalid ? 'room-name-error' : null
+        "
+      />
+    </label>
+    @if (!isDeleting() && form.controls.name.touched && form.controls.name.invalid) {
+      <p id="room-name-error" class="error" role="alert">
+        {{ 'dwellings.form.nameRequired' | transloco }}
+      </p>
+    }
+    @if (dialog.open && page().error?.key === 'writeError') {
+      <p role="alert" class="error">{{ 'dwellings.rooms.writeError' | transloco }}</p>
+    }
+    <div class="flex flex-wrap gap-2">
+      <button
+        mat-button
+        data-cancel
+        type="button"
+        [disabled]="page().isLoading"
+        (click)="dialog.close()"
+      >
+        {{ 'dwellings.form.cancel' | transloco }}
+      </button>
+      <button mat-flat-button type="submit" [disabled]="page().isLoading">
+        {{ (isDeleting() ? 'dwellings.list.delete' : 'dwellings.form.save') | transloco }}
+      </button>
+    </div>
+  </form>
+</dialog>

@@ -15,4 +15,8 @@ drop table if exists
   public.spaces
 cascade;
 
+drop function if exists public.ensure_main_floor(uuid);
+drop function if exists public.create_dwelling_floor();
+drop function if exists public.check_space_parent();
+
 commit;

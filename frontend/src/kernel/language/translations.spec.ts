@@ -33,5 +33,18 @@ describe('translations', () => {
         expect(keysOf(folder, language)).toEqual(keysOf(folder, SOURCE_LANGUAGE));
       });
     }
+
+    if (scope !== '/') {
+      const scopeName = scope.split('/').filter(Boolean).at(-1);
+      for (const language of SUPPORTED_LANGUAGES) {
+        it(`does not repeat the scope namespace in ${language} for scope ${scope}`, () => {
+          const translation: object = JSON.parse(
+            readFileSync(join(folder, `${language}.json`), 'utf-8'),
+          );
+
+          expect(Object.keys(translation)).not.toContain(scopeName);
+        });
+      }
+    }
   }
 });

@@ -1,4 +1,4 @@
-import { DwellingDetails } from '@app/features/dwellings/internal/models/dwelling.model';
+import { SaveDwellingDetails } from '@app/features/dwellings/internal/models/dwelling.model';
 
 export class LoadDwellings {
   static readonly type = '[Dwellings] Load dwellings';
@@ -8,7 +8,7 @@ export class SaveDwelling {
   static readonly type = '[Dwellings] Save dwelling';
 
   constructor(
-    readonly details: DwellingDetails,
+    readonly details: SaveDwellingDetails,
     readonly id: string | null,
   ) {}
 }

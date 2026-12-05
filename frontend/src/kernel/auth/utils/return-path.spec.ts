@@ -1,7 +1,12 @@
 import { authReturnPath } from './return-path';
 
 describe('authReturnPath', () => {
-  it.each(['/dwellings', '/dwellings?add=true'])('allows the exact route %s', (path) => {
+  it.each([
+    '/dwellings',
+    '/dwellings?add=true',
+    '/documents',
+    '/dwellings/00000000-0000-4000-8000-000000000001/rooms',
+  ])('allows the exact route %s', (path) => {
     expect(authReturnPath(path)).toBe(path);
   });
 

@@ -11,7 +11,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Actions, Store, ofActionSuccessful } from '@ngxs/store';
 import { Dwelling } from '@app/features/dwellings/internal/models/dwelling.model';
@@ -24,7 +24,7 @@ import { DwellingsQuery } from '@app/features/dwellings/internal/store/dwellings
 
 @Component({
   selector: 'app-dwellings',
-  imports: [MatButtonModule, ReactiveFormsModule, TranslocoPipe],
+  imports: [MatButtonModule, ReactiveFormsModule, RouterLink, TranslocoPipe],
   templateUrl: './dwellings.html',
   styleUrl: './dwellings.scss',
 })
@@ -40,6 +40,19 @@ export class Dwellings implements OnInit {
   readonly hasLoaded = this.store.selectSignal(DwellingsQuery.hasLoaded);
   readonly isLoading = this.store.selectSignal(DwellingsQuery.isLoading);
   readonly error = this.store.selectSignal(DwellingsQuery.error);
+  readonly notaSimple = signal<File | null>(null);
+  private readonly notaSimpleInput = viewChild<ElementRef<HTMLInputElement>>('notaSimpleInput');
+
+  selectNotaSimple(event: Event): void {
+    this.notaSimple.set((event.target as HTMLInputElement).files?.[0] ?? null);
+  }
+
+  errorText(message: string): string | null {
+    if (message === 'invalid_pdf') return 'dwellings.errors.invalidPdf';
+    if (message === 'file_too_large') return 'dwellings.errors.fileTooLarge';
+    return null;
+  }
+
   readonly editing = signal<Dwelling | null>(null);
   readonly deleting = signal<Dwelling | null>(null);
   readonly form = inject(FormBuilder).nonNullable.group({
@@ -82,6 +95,9 @@ export class Dwellings implements OnInit {
 
   openForm(dwelling: Dwelling | null) {
     this.editing.set(dwelling);
+    this.notaSimple.set(null);
+    const input = this.notaSimpleInput()?.nativeElement;
+    if (input) input.value = '';
     this.form.reset({
       name: dwelling?.name ?? '',
       cadastralReference: dwelling?.cadastralReference ?? '',
@@ -98,7 +114,11 @@ export class Dwellings implements OnInit {
     const { name, cadastralReference } = this.form.getRawValue();
     this.store.dispatch(
       new SaveDwelling(
-        { name: name.trim(), cadastralReference: cadastralReference.trim() || null },
+        {
+          name: name.trim(),
+          cadastralReference: cadastralReference.trim() || null,
+          ...(this.notaSimple() ? { notaSimple: this.notaSimple()! } : {}),
+        },
         this.editing()?.id ?? null,
       ),
     );

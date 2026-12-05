@@ -1,0 +1,34 @@
+<section class="documents-page">
+  <header>
+    <h1>{{ 'dwellings.documents.title' | transloco }}</h1>
+    <p>{{ 'dwellings.documents.description' | transloco }}</p>
+  </header>
+
+  @if (page().hasError) {
+    <p class="documents-error" role="alert">{{ 'dwellings.errors.generic' | transloco }}</p>
+  }
+
+  @if (page().isLoading) {
+    <p>{{ 'dwellings.documents.loading' | transloco }}</p>
+  } @else if (page().documents.length === 0) {
+    <p>{{ 'dwellings.documents.empty' | transloco }}</p>
+  } @else {
+    <div class="documents-list">
+      @for (document of page().documents; track document.id) {
+        <article class="document-card">
+          <div>
+            <h2>{{ document.title }}</h2>
+            <p>{{ document.mimeType }}</p>
+          </div>
+          <button
+            type="button"
+            [disabled]="page().isDownloading"
+            (click)="downloadDocument(document.id)"
+          >
+            {{ 'dwellings.documents.download' | transloco }}
+          </button>
+        </article>
+      }
+    </div>
+  }
+</section>

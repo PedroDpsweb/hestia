@@ -19,6 +19,11 @@
       "retry": "Reintentar",
       "noDwellings": "Todavía no tienes viviendas.",
       "addDwelling": "Añadir vivienda"
+    },
+    "navigation": {
+      "label": "Navegación principal",
+      "dwelling": "Vivienda",
+      "documents": "Documentos"
     }
   }
 }

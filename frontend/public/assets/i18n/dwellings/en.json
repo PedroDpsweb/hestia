@@ -16,10 +16,41 @@
     "nameRequired": "Enter a name.",
     "reference": "Cadastral reference (optional)",
     "cancel": "Cancel",
-    "save": "Save"
+    "save": "Save",
+    "notaSimple": "Nota simple (optional)",
+    "notaSimpleHelp": "PDF only, up to 10 MiB. The file stays in private storage."
   },
   "delete": {
     "title": "Delete dwelling",
-    "confirm": "Delete “{{name}}”? This action cannot be undone."
+    "confirm": "Delete “{{name}}” and its attached documents? This action cannot be undone."
+  },
+  "documents": {
+    "title": "Documents",
+    "description": "Files attached to your home are kept here.",
+    "loading": "Loading documents…",
+    "empty": "No documents have been added yet.",
+    "download": "Download"
+  },
+  "errors": {
+    "invalidPdf": "Choose a valid PDF file.",
+    "fileTooLarge": "The file must be 10 MiB or smaller.",
+    "generic": "We couldn't complete the request. Please try again."
+  },
+  "rooms": {
+    "title": "Rooms",
+    "linkNamed": "Rooms in {{name}}",
+    "back": "Back to dwellings",
+    "add": "Add room",
+    "loading": "Loading rooms…",
+    "empty": "There are no rooms yet.",
+    "rename": "Rename",
+    "renameNamed": "Rename {{name}}",
+    "deleteTitle": "Delete room",
+    "confirm": "Delete “{{name}}”? This action cannot be undone.",
+    "ambiguous": "This dwelling has multiple floors and its main floor is not identified.",
+    "unavailable": "This dwelling is unavailable.",
+    "loadError": "Could not load the rooms.",
+    "writeError": "Could not save the change. Try again.",
+    "invalidHierarchy": "This dwelling has spaces outside its floors."
   }
 }

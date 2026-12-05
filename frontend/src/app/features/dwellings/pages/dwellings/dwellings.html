@@ -16,7 +16,9 @@
   <p role="status" class="my-3">{{ 'dwellings.list.loading' | transloco }}</p>
 }
 @if (error(); as message) {
-  <p role="alert" class="error my-3">{{ message }}</p>
+  <p role="alert" class="error my-3">
+    {{ errorText(message) ? (errorText(message)! | transloco) : message }}
+  </p>
   @if (!hasLoaded()) {
     <button mat-button type="button" (click)="load()">
       {{ 'dwellings.list.retry' | transloco }}
@@ -40,6 +42,13 @@
             </p>
           }
           <div class="mt-2 flex flex-wrap gap-2">
+            <a
+              mat-button
+              [routerLink]="['/dwellings', dwelling.id, 'rooms']"
+              [attr.aria-label]="'dwellings.rooms.linkNamed' | transloco: { name: dwelling.name }"
+            >
+              {{ 'dwellings.rooms.title' | transloco }}
+            </a>
             <button
               mat-button
               type="button"
@@ -95,8 +104,23 @@
       {{ 'dwellings.form.reference' | transloco }}
       <input formControlName="cadastralReference" />
     </label>
+    @if (!editing()) {
+      <label class="grid gap-1">
+        {{ 'dwellings.form.notaSimple' | transloco }}
+        <input
+          #notaSimpleInput
+          type="file"
+          accept=".pdf,application/pdf"
+          aria-describedby="nota-simple-help"
+          (change)="selectNotaSimple($event)"
+        />
+      </label>
+      <p id="nota-simple-help">{{ 'dwellings.form.notaSimpleHelp' | transloco }}</p>
+    }
     @if (formDialog.open && error(); as message) {
-      <p role="alert" class="error">{{ message }}</p>
+      <p role="alert" class="error">
+        {{ errorText(message) ? (errorText(message)! | transloco) : message }}
+      </p>
     }
     <div class="flex flex-wrap gap-2">
       <button mat-button type="button" [disabled]="isLoading()" (click)="formDialog.close()">
@@ -122,7 +146,9 @@
     {{ 'dwellings.delete.confirm' | transloco: { name: deleting()?.name } }}
   </p>
   @if (deleteDialog.open && error(); as message) {
-    <p role="alert" class="error">{{ message }}</p>
+    <p role="alert" class="error">
+      {{ errorText(message) ? (errorText(message)! | transloco) : message }}
+    </p>
   }
   <div class="flex flex-wrap gap-2">
     <button

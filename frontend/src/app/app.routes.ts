@@ -26,6 +26,14 @@ export const appRoutes: Routes = [
             (module) => module.dwellingsRoutes,
           ),
       },
+      { path: 'dwelling', pathMatch: 'full', redirectTo: 'dwellings' },
+      {
+        path: 'documents',
+        loadChildren: () =>
+          import('@app/features/dwellings/pages/documents/documents.routes').then(
+            (module) => module.documentsRoutes,
+          ),
+      },
     ],
   },
   { path: '**', redirectTo: '' },
