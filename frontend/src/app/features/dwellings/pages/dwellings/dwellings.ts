@@ -25,6 +25,7 @@ import { DwellingsQuery } from '@app/features/dwellings/internal/store/dwellings
 @Component({
   selector: 'app-dwellings',
   imports: [MatButtonModule, ReactiveFormsModule, RouterLink, TranslocoPipe],
+  host: { 'data-contained-page': '' },
   templateUrl: './dwellings.html',
   styleUrl: './dwellings.scss',
 })

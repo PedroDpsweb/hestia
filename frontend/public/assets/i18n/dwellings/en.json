@@ -1,4 +1,8 @@
 {
+  "modes": {
+    "suppliesEmpty": "There is no utility data in this view yet.",
+    "automationEmpty": "There are no devices in this view yet."
+  },
   "list": {
     "title": "Dwellings",
     "add": "Add dwelling",

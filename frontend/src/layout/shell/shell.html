@@ -1,28 +1,29 @@
 <mat-toolbar class="shell-topbar flex">
-  <a mat-button class="me-auto" routerLink="/">{{ 'shell.topbar.title' | transloco }}</a>
-
-  <mat-button-toggle-group
-    [value]="activeLanguage()"
-    (change)="changeLanguage($event)"
-    [attr.aria-label]="'shell.topbar.languageLabel' | transloco"
-    hideSingleSelectionIndicator
+  <a
+    class="shell-home"
+    routerLink="/"
+    routerLinkActive="shell-home-active"
+    [routerLinkActiveOptions]="{ exact: true }"
+    ariaCurrentWhenActive="page"
+    [attr.aria-label]="'shell.topbar.home' | transloco"
   >
-    @for (language of supportedLanguages; track language) {
-      <mat-button-toggle [value]="language">{{
-        'languages.' + language | transloco
-      }}</mat-button-toggle>
-    }
-  </mat-button-toggle-group>
+    <svg
+      aria-hidden="true"
+      focusable="false"
+      width="24"
+      height="24"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.75"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    >
+      <path d="M3 11 12 3l9 8M5.5 9v11h13V9M10 20v-6h4v6" />
+    </svg>
+    <span class="shell-home-label">{{ 'shell.topbar.home' | transloco }}</span>
+  </a>
 
-  @if (user(); as signedInUser) {
-    <span class="shell-user-name">{{ signedInUser.displayName }}</span>
-    <button mat-button type="button" [disabled]="isAuthLoading()" (click)="signOut()">
-      {{ 'shell.topbar.signOut' | transloco }}
-    </button>
-  }
-</mat-toolbar>
-
-<div class="shell-layout">
   <nav class="shell-navigation" [attr.aria-label]="'shell.navigation.label' | transloco">
     @for (item of navigationItems; track item.route) {
       <a
@@ -32,11 +33,90 @@
         [routerLinkActiveOptions]="{ exact: true }"
         ariaCurrentWhenActive="page"
       >
-        {{ item.label | transloco }}
+        <svg
+          class="shell-navigation-icon"
+          aria-hidden="true"
+          focusable="false"
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.75"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path [attr.d]="item.iconPath" />
+        </svg>
+        <span>{{ item.label | transloco }}</span>
       </a>
     }
   </nav>
 
+  <button
+    mat-button
+    type="button"
+    class="shell-mode"
+    [matMenuTriggerFor]="modeMenu"
+    [attr.aria-label]="
+      ('shell.topbar.displayMode' | transloco) + ', ' + ('shell.modes.' + displayMode() | transloco)
+    "
+  >
+    <span class="shell-mode-label">{{ 'shell.modes.' + displayMode() | transloco }}</span>
+    <span class="selector-chevron" aria-hidden="true"></span>
+  </button>
+  <mat-menu #modeMenu="matMenu" [aria-label]="'shell.topbar.displayMode' | transloco">
+    @for (mode of displayModes; track mode) {
+      <button
+        mat-menu-item
+        type="button"
+        role="menuitemradio"
+        [attr.aria-checked]="mode === displayMode()"
+        (click)="changeDisplayMode(mode)"
+      >
+        <span class="shell-mode-mark" aria-hidden="true">
+          @if (mode === displayMode()) {
+            ✓
+          }
+        </span>
+        {{ 'shell.modes.' + mode | transloco }}
+      </button>
+    }
+  </mat-menu>
+
+  @if (user(); as signedInUser) {
+    <button mat-button class="shell-profile" type="button" [matMenuTriggerFor]="profile">
+      {{ 'shell.topbar.profile' | transloco }}
+    </button>
+    <mat-menu #profile="matMenu" [aria-label]="'shell.topbar.profile' | transloco">
+      <div class="shell-profile-name" role="presentation">{{ signedInUser.displayName }}</div>
+      <div role="group" [attr.aria-label]="'shell.topbar.languageLabel' | transloco">
+        @for (language of supportedLanguages; track language) {
+          <button
+            mat-menu-item
+            type="button"
+            role="menuitemradio"
+            [attr.aria-checked]="language === activeLanguage()"
+            (click)="changeLanguage(language)"
+          >
+            <span class="shell-language-mark" aria-hidden="true">
+              @if (language === activeLanguage()) {
+                ✓
+              }
+            </span>
+            {{ 'languages.' + language | transloco }}
+          </button>
+        }
+      </div>
+      <div class="shell-profile-divider" role="separator"></div>
+      <button mat-menu-item type="button" [disabled]="isAuthLoading()" (click)="signOut()">
+        {{ 'shell.topbar.signOut' | transloco }}
+      </button>
+    </mat-menu>
+  }
+</mat-toolbar>
+
+<div class="shell-layout">
   <main class="shell-main">
     @if (authError(); as error) {
       <p class="shell-error" role="alert">{{ error }}</p>

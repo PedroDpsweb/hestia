@@ -5,7 +5,10 @@
   },
   "shell": {
     "topbar": {
+      "displayMode": "Display mode",
+      "profile": "Profile",
       "title": "Hestia",
+      "home": "Home",
       "languageLabel": "Language",
       "signInWithGoogle": "Sign in with Google",
       "signOut": "Sign out",
@@ -20,9 +23,14 @@
       "noDwellings": "You have no dwellings yet.",
       "addDwelling": "Add dwelling"
     },
+    "modes": {
+      "home": "Home",
+      "supplies": "Utilities",
+      "automation": "Home automation"
+    },
     "navigation": {
       "label": "Main navigation",
-      "dwelling": "Home",
+      "dwellings": "Dwellings",
       "documents": "Documents"
     }
   }

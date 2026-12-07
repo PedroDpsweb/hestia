@@ -7,3 +7,12 @@ body {
   height: 100%;
   margin: 0;
 }
+
+.selector-chevron {
+  box-sizing: border-box;
+  inline-size: 0.4375rem;
+  block-size: 0.4375rem;
+  border-inline-end: 1.5px solid currentColor;
+  border-block-end: 1.5px solid currentColor;
+  transform: rotate(45deg);
+}

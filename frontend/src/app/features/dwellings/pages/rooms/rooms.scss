@@ -1,15 +1,9 @@
-:host {
-  display: block;
-  max-inline-size: 48rem;
-  margin-inline: auto;
-}
+@use '../home-appearance';
 
-.room,
 dialog {
   overflow-wrap: anywhere;
 }
 
-.room,
 input {
   border-color: var(--mat-sys-outline);
 }
@@ -41,12 +35,30 @@ input {
   display: none;
 }
 
-select {
-  min-inline-size: 0;
-  max-inline-size: 100%;
+.floor-select {
+  position: relative;
+  color: var(--hestia-mode-ink);
+}
+
+.floor-select select {
+  inline-size: 100%;
+  min-block-size: var(--hestia-selector-height);
+  appearance: none;
   border: 1px solid var(--mat-sys-outline);
-  border-radius: 0.25rem;
-  padding: 0.5rem;
-  background: var(--mat-sys-surface);
-  color: var(--mat-sys-on-surface);
+  border-radius: var(--hestia-selector-radius);
+  padding-block: 0.375rem;
+  padding-inline: 0.625rem 2rem;
+  background: var(--hestia-mode-card);
+  color: inherit;
+}
+
+.floor-select select:disabled {
+  opacity: 0.65;
+}
+
+.floor-select .selector-chevron {
+  position: absolute;
+  inset-block-start: calc(50% - 0.3125rem);
+  inset-inline-end: 0.875rem;
+  pointer-events: none;
 }

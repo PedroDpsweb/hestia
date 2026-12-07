@@ -32,3 +32,26 @@ app-sign-in button[mat-flat-button] {
     )
   );
 }
+
+app-dwellings .page-heading,
+app-dwellings .record,
+app-rooms .page-heading,
+app-rooms .record {
+  @include mat.button-overrides(
+    (
+      filled-container-color: var(--hestia-mode-action),
+      filled-label-text-color: var(--hestia-mode-action-ink),
+      text-label-text-color: var(--hestia-mode-action),
+    )
+  );
+}
+
+app-dwellings .add-dwelling {
+  @include mat.button-overrides(
+    (
+      outlined-outline-color: var(--hestia-mode-edge),
+      outlined-label-text-color: var(--hestia-mode-action),
+      outlined-state-layer-color: var(--hestia-mode-action),
+    )
+  );
+}

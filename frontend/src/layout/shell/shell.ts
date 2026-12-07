@@ -1,7 +1,7 @@
-import { Component, effect, inject } from '@angular/core';
+import { Component, effect, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
-import { MatButtonToggleChange, MatButtonToggleModule } from '@angular/material/button-toggle';
+import { MatMenuModule } from '@angular/material/menu';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Store } from '@ngxs/store';
@@ -12,17 +12,21 @@ import { Language } from '@kernel/language/models/language.model';
 import { ChangeLanguage } from '@kernel/language/store/language.actions';
 import { LanguageQuery } from '@kernel/language/store/language.query';
 
+const displayModes = ['home', 'supplies', 'automation'] as const;
+type DisplayMode = (typeof displayModes)[number];
+
 @Component({
   selector: 'app-shell',
   imports: [
     MatToolbarModule,
     MatButtonModule,
-    MatButtonToggleModule,
+    MatMenuModule,
     RouterLink,
     RouterLinkActive,
     RouterOutlet,
     TranslocoPipe,
   ],
+  host: { '[attr.data-display-mode]': 'displayMode()' },
   templateUrl: './shell.html',
   styleUrl: './shell.scss',
 })
@@ -30,10 +34,20 @@ export class Shell {
   private readonly store = inject(Store);
   private readonly router = inject(Router);
 
+  readonly displayModes = displayModes;
+  readonly displayMode = signal<DisplayMode>('home');
   readonly supportedLanguages = SUPPORTED_LANGUAGES;
   readonly navigationItems = [
-    { route: '/dwellings', label: 'shell.navigation.dwelling' },
-    { route: '/documents', label: 'shell.navigation.documents' },
+    {
+      route: '/dwellings',
+      label: 'shell.navigation.dwellings',
+      iconPath: 'M3 21h18M5 21V9l7-5v17m0-14h7v14M8 11v1m0 4v1m8-6v1m0 4v1',
+    },
+    {
+      route: '/documents',
+      label: 'shell.navigation.documents',
+      iconPath: 'M6 3h8l4 4v14H6zM14 3v5h4M9 12h6m-6 4h6',
+    },
   ];
   readonly activeLanguage = this.store.selectSignal(LanguageQuery.activeLanguage);
   readonly user = this.store.selectSignal(AuthQuery.user);
@@ -48,8 +62,12 @@ export class Shell {
     });
   }
 
-  changeLanguage(change: MatButtonToggleChange): void {
-    this.store.dispatch(new ChangeLanguage(change.value as Language));
+  changeDisplayMode(mode: DisplayMode): void {
+    this.displayMode.set(mode);
+  }
+
+  changeLanguage(language: Language): void {
+    this.store.dispatch(new ChangeLanguage(language));
   }
 
   signOut(): void {

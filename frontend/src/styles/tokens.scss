@@ -1,5 +1,39 @@
 :root {
+  --hestia-selector-height: 44px;
+  --hestia-selector-radius: 0.5rem;
+  --hestia-mode-paper: light-dark(#f7f2e8, #202b27);
+  --hestia-mode-card: light-dark(#fffbf4, #28352f);
+  --hestia-mode-ink: light-dark(#173a36, #f6eee1);
+  --hestia-mode-edge: light-dark(#d5c8b7, #56675e);
+  --hestia-mode-action: light-dark(#155e63, #9bdbd8);
+  --hestia-mode-action-ink: light-dark(white, #173a36);
+  --hestia-mode-detail: light-dark(#a55843, #de9b83);
+  --hestia-mode-heading-font: Georgia, 'Times New Roman', serif;
   --hestia-color-error: var(--mat-sys-error);
   --hestia-font-family:
     system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+}
+
+app-shell[data-display-mode='supplies'] {
+  --hestia-mode-paper: light-dark(#e8f0f7, #202f3f);
+  --hestia-mode-card: light-dark(#f7fafd, #2a3a4b);
+  --hestia-mode-ink: light-dark(#20354c, #e5eef8);
+  --hestia-mode-edge: light-dark(#9aafc4, #647c94);
+  --hestia-mode-action: light-dark(#23528a, #a5cefb);
+  --hestia-mode-action-ink: light-dark(white, #182f4b);
+  --hestia-mode-detail: light-dark(#456d99, #95b9de);
+  --hestia-mode-heading-font: ui-monospace, 'Courier New', monospace;
+  --hestia-mode-note-supplies: block;
+}
+
+app-shell[data-display-mode='automation'] {
+  --hestia-mode-paper: light-dark(#172544, #111b34);
+  --hestia-mode-card: light-dark(#233356, #1d2b4a);
+  --hestia-mode-ink: #edf2ff;
+  --hestia-mode-edge: #65759d;
+  --hestia-mode-action: #9ce8f3;
+  --hestia-mode-action-ink: #10233b;
+  --hestia-mode-detail: #c1a8ef;
+  --hestia-mode-heading-font: var(--hestia-font-family);
+  --hestia-mode-note-automation: block;
 }
