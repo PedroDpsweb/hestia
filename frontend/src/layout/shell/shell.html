@@ -1,37 +1,12 @@
 <mat-toolbar class="shell-topbar flex">
-  <a
-    class="shell-home"
-    routerLink="/"
-    routerLinkActive="shell-home-active"
-    [routerLinkActiveOptions]="{ exact: true }"
-    ariaCurrentWhenActive="page"
-    [attr.aria-label]="'shell.topbar.home' | transloco"
-  >
-    <svg
-      aria-hidden="true"
-      focusable="false"
-      width="24"
-      height="24"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="1.75"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-    >
-      <path d="M3 11 12 3l9 8M5.5 9v11h13V9M10 20v-6h4v6" />
-    </svg>
-    <span class="shell-home-label">{{ 'shell.topbar.home' | transloco }}</span>
-  </a>
-
   <nav class="shell-navigation" [attr.aria-label]="'shell.navigation.label' | transloco">
     @for (item of navigationItems; track item.route) {
       <a
         class="shell-navigation-link"
         [routerLink]="item.route"
         routerLinkActive="shell-navigation-link-active"
-        [routerLinkActiveOptions]="{ exact: true }"
-        ariaCurrentWhenActive="page"
+        [routerLinkActiveOptions]="item.route === '/dwellings' ? sectionMatch : exactMatch"
+        [ariaCurrentWhenActive]="item.route === '/dwellings' ? 'location' : 'page'"
       >
         <svg
           class="shell-navigation-icon"
@@ -85,8 +60,27 @@
   </mat-menu>
 
   @if (user(); as signedInUser) {
-    <button mat-button class="shell-profile" type="button" [matMenuTriggerFor]="profile">
-      {{ 'shell.topbar.profile' | transloco }}
+    <button
+      mat-icon-button
+      class="shell-profile"
+      type="button"
+      [matMenuTriggerFor]="profile"
+      [attr.aria-label]="'shell.topbar.profile' | transloco"
+    >
+      <svg
+        aria-hidden="true"
+        focusable="false"
+        width="22"
+        height="22"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.75"
+        stroke-linecap="round"
+      >
+        <circle cx="12" cy="8" r="3.25" />
+        <path d="M5 20a7 7 0 0 1 14 0" />
+      </svg>
     </button>
     <mat-menu #profile="matMenu" [aria-label]="'shell.topbar.profile' | transloco">
       <div class="shell-profile-name" role="presentation">{{ signedInUser.displayName }}</div>

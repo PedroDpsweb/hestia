@@ -1,6 +1,6 @@
 # Roadmap
 
-_Date: 2026-12-05_
+_Date: 2026-12-07_
 _Status: requires author review_
 
 Hestia turns a home's floor plan into the place where everything about the home lives: what
@@ -13,7 +13,7 @@ Stack: Angular · NGXS · Angular Material · Tailwind · Transloco · Supabase 
 | Phase | Area | State |
 |---|---|---|
 | 0 | Foundations | complete |
-| 1 | Sign-in and spaces | in progress |
+| 1 | Sign-in and spaces | complete |
 | 2 | Floor plan and elements | not started |
 | 3 | Contracts and expenses | not started |
 | 4 | Documents | not started |
@@ -38,7 +38,8 @@ Stack: Angular · NGXS · Angular Material · Tailwind · Transloco · Supabase 
 - [x] Disable anonymous sign-ins in Supabase Auth settings
 - [x] Manage dwellings with an optional cadastral reference
 - [x] Manage rooms on the main floor of each dwelling
-- [ ] Manage additional floors
+- [x] Manage additional floors
+- [x] Validate dwelling and room detail navigation
 
 ## Phase 2 — Floor plan and elements
 

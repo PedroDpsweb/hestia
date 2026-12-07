@@ -1,5 +1,11 @@
 import { Component, effect, inject, signal } from '@angular/core';
-import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import {
+  IsActiveMatchOptions,
+  Router,
+  RouterLink,
+  RouterLinkActive,
+  RouterOutlet,
+} from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatToolbarModule } from '@angular/material/toolbar';
@@ -37,7 +43,19 @@ export class Shell {
   readonly displayModes = displayModes;
   readonly displayMode = signal<DisplayMode>('home');
   readonly supportedLanguages = SUPPORTED_LANGUAGES;
+  readonly exactMatch: IsActiveMatchOptions = {
+    paths: 'exact',
+    queryParams: 'ignored',
+    matrixParams: 'ignored',
+    fragment: 'ignored',
+  };
+  readonly sectionMatch: IsActiveMatchOptions = { ...this.exactMatch, paths: 'subset' };
   readonly navigationItems = [
+    {
+      route: '/',
+      label: 'shell.topbar.home',
+      iconPath: 'M3 11 12 3l9 8M5.5 9v11h13V9M10 20v-6h4v6',
+    },
     {
       route: '/dwellings',
       label: 'shell.navigation.dwellings',

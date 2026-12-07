@@ -1,12 +1,15 @@
-const roomsPath =
-  /^\/dwellings\/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\/rooms$(?![\s\S])/;
+const uuid = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
+const dwellingPath = new RegExp(
+  `^/dwellings/${uuid}(?:/rooms|/floors/${uuid}/rooms/${uuid}|(?:/floors)?(?:[?]floor=${uuid})?)(?![\\s\\S])`,
+  'i',
+);
 
 export function authReturnPath(path: string | null | undefined): string | null {
   return path &&
     (path === '/dwellings' ||
       path === '/dwellings?add=true' ||
       path === '/documents' ||
-      roomsPath.test(path))
+      dwellingPath.test(path))
     ? path
     : null;
 }

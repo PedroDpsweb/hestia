@@ -46,7 +46,9 @@ app-rooms .record {
   );
 }
 
-app-dwellings .add-dwelling {
+app-dwellings .space-add-button,
+app-rooms .space-add-button,
+app-documents .document-download {
   @include mat.button-overrides(
     (
       outlined-outline-color: var(--hestia-mode-edge),

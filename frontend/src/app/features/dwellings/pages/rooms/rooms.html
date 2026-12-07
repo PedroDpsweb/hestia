@@ -1,106 +1,320 @@
-<a mat-button routerLink="/dwellings">{{ 'dwellings.rooms.back' | transloco }}</a>
-<header class="page-heading mt-2">
-  <h1 #heading tabindex="-1" class="page-title">
-    {{ 'dwellings.rooms.title' | transloco }}
-  </h1>
-  @if (page().dwellingId === dwellingId() ? page().dwellingName : null; as name) {
-    <p class="font-semibold">{{ name }}</p>
-  }
-  <p class="mode-note supplies-note">{{ 'dwellings.modes.suppliesEmpty' | transloco }}</p>
-  <p class="mode-note automation-note">{{ 'dwellings.modes.automationEmpty' | transloco }}</p>
-  @if (page().dwellingId === dwellingId() && page().floorId) {
-    <button mat-flat-button type="button" [disabled]="page().isLoading" (click)="open(null)">
-      {{ 'dwellings.rooms.add' | transloco }}
-    </button>
-  }
-</header>
-@if (page().dwellingId === dwellingId()) {
-  @if (page().dwellingName && page().floors.length) {
-    <section class="record floor-controls grid gap-2">
-      @if (page().floors.length > 1) {
-        <label class="grid gap-1">
-          {{ 'dwellings.rooms.floor' | transloco }}
-          <span class="floor-select">
-            <select #floorSelect [disabled]="page().isLoading" (change)="load(floorSelect.value)">
-              <option value="" disabled [selected]="!page().floorId">
-                {{ 'dwellings.rooms.chooseFloor' | transloco }}
-              </option>
-              @for (floor of page().floors; track floor.id) {
-                <option [value]="floor.id" [selected]="page().floorId === floor.id">
-                  {{ floor.name }}
-                </option>
-              }
-            </select>
-            <span class="selector-chevron" aria-hidden="true"></span>
-          </span>
-        </label>
-      }
-      <div class="flex flex-wrap gap-2">
-        <button mat-button type="button" [disabled]="page().isLoading" (click)="openFloor(null)">
-          {{ 'dwellings.rooms.addFloor' | transloco }}
-        </button>
-        @if (selectedFloor(); as floor) {
-          <button mat-button type="button" [disabled]="page().isLoading" (click)="openFloor(floor)">
-            {{ 'dwellings.rooms.renameFloor' | transloco }}
-          </button>
-          @if (page().floors.length > 1) {
-            <button
-              mat-button
-              type="button"
-              [disabled]="page().isLoading"
-              (click)="openFloor(floor, true)"
-            >
-              {{ 'dwellings.rooms.deleteFloor' | transloco }}
-            </button>
-          }
+<nav class="space-breadcrumb" [attr.aria-label]="'dwellings.breadcrumb' | transloco">
+  <ol>
+    <li>
+      <a routerLink="/dwellings" [attr.aria-label]="'dwellings.rooms.back' | transloco">
+        {{ 'dwellings.list.title' | transloco }}
+      </a>
+    </li>
+    @if (page().dwellingId === dwellingId() && page().dwellingName; as name) {
+      <li aria-hidden="true">/</li>
+      @if (roomDetail || manageFloors) {
+        <li>
+          <a
+            [routerLink]="['/dwellings', dwellingId()]"
+            [queryParams]="{ floor: manageFloors ? returnFloor() : page().floorId }"
+          >
+            {{ name }}
+          </a>
+        </li>
+        @if (manageFloors) {
+          <li aria-hidden="true">/</li>
+          <li aria-current="page">{{ 'dwellings.rooms.floorsTitle' | transloco }}</li>
+        } @else if (detailRoom(); as item) {
+          <li aria-hidden="true">/</li>
+          <li aria-current="page">{{ item.name }}</li>
         }
-      </div>
-    </section>
-  }
-  @if (page().isLoading) {
-    <p role="status" class="my-3">{{ 'dwellings.rooms.loading' | transloco }}</p>
-  }
-  @if (page().error; as error) {
-    <p role="alert" class="error my-3">{{ 'dwellings.rooms.' + error.key | transloco }}</p>
+      } @else {
+        <li aria-current="page">{{ name }}</li>
+      }
+    }
+  </ol>
+</nav>
+
+@if (roomDetail) {
+  @if (page().dwellingId !== dwellingId() || page().isLoading) {
+    <p class="space-flow-item" role="status">{{ 'dwellings.rooms.loading' | transloco }}</p>
+  } @else if (page().error; as error) {
+    <p class="space-flow-item error" role="alert">
+      {{ 'dwellings.rooms.' + error.key | transloco }}
+    </p>
     @if (error.key === 'loadError') {
-      <button mat-button type="button" (click)="load()">
+      <button mat-button class="space-flow-item" type="button" (click)="load()">
         {{ 'dwellings.list.retry' | transloco }}
       </button>
     }
+  } @else if (detailRoom(); as item) {
+    <header class="page-heading">
+      <h1 #heading tabindex="-1" class="page-title">{{ item.name }}</h1>
+      <p>{{ 'dwellings.rooms.floor' | transloco }}: {{ selectedFloor()?.name }}</p>
+      <div class="detail-actions">
+        <button mat-stroked-button type="button" class="room-edit" (click)="open(item)">
+          <app-space-icon matButtonIcon icon="edit" />
+          {{ 'dwellings.list.edit' | transloco }}
+        </button>
+        <button mat-button type="button" class="room-delete" (click)="open(item, true)">
+          <app-space-icon matButtonIcon icon="delete" />
+          {{ 'dwellings.list.delete' | transloco }}
+        </button>
+      </div>
+    </header>
+  } @else {
+    <p class="space-flow-item error" role="alert">
+      {{ 'dwellings.rooms.detailUnavailable' | transloco }}
+    </p>
   }
-  @if (page().floorId && page().rooms.length === 0 && !page().isLoading) {
-    <p class="my-3">{{ 'dwellings.rooms.empty' | transloco }}</p>
-  }
-  @if (page().rooms.length > 0) {
-    <ul class="mt-3 record-list grid gap-2">
-      @for (room of page().rooms; track room.id) {
-        <li class="record room flex flex-wrap items-center justify-between gap-x-2 px-3 py-1">
-          <h2 class="font-semibold">{{ room.name }}</h2>
-          <div class="flex flex-wrap">
-            <button
-              mat-button
-              type="button"
-              [disabled]="page().isLoading"
-              (click)="open(room)"
-              [attr.aria-label]="'dwellings.rooms.renameNamed' | transloco: { name: room.name }"
-            >
-              {{ 'dwellings.rooms.rename' | transloco }}
-            </button>
-            <button
-              mat-button
-              type="button"
-              [disabled]="page().isLoading"
-              (click)="open(room, true)"
-              [attr.aria-label]="'dwellings.list.deleteNamed' | transloco: { name: room.name }"
-            >
-              {{ 'dwellings.list.delete' | transloco }}
-            </button>
-          </div>
-        </li>
-      }
-    </ul>
-  }
+} @else {
+  <ng-container *ngTemplateOutlet="spaceHeading" />
+  <ng-container *ngTemplateOutlet="spaceContent" />
 }
+
+<ng-template #spaceHeading>
+  <header class="page-heading">
+    <h1 #heading id="spaces-title" tabindex="-1" class="page-title">
+      @if (manageFloors) {
+        {{ 'dwellings.rooms.floorsTitle' | transloco }}
+      } @else if (page().dwellingId === dwellingId() && page().dwellingName; as name) {
+        {{ name }}
+      } @else {
+        {{
+          (page().dwellingId !== dwellingId() || page().isLoading
+            ? 'dwellings.list.loading'
+            : 'dwellings.rooms.dwellingUnavailable'
+          ) | transloco
+        }}
+      }
+    </h1>
+    @if (page().dwellingId === dwellingId() && page().dwellingName) {
+      @if (manageFloors) {
+        <p class="font-semibold">{{ page().dwellingName }}</p>
+      } @else {
+        @if (page().cadastralReference; as reference) {
+          <p>{{ 'dwellings.list.reference' | transloco: { reference } }}</p>
+        }
+        <div class="detail-actions">
+          <button
+            mat-stroked-button
+            type="button"
+            class="dwelling-edit"
+            [disabled]="!dwellingActionsReady() || dwellingActionsLoading()"
+            (click)="openDwelling(false)"
+          >
+            <app-space-icon matButtonIcon icon="edit" />
+            {{ 'dwellings.list.edit' | transloco }}
+          </button>
+          <button
+            mat-button
+            type="button"
+            class="dwelling-delete"
+            [disabled]="!dwellingActionsReady() || dwellingActionsLoading()"
+            (click)="openDwelling(true)"
+          >
+            <app-space-icon matButtonIcon icon="delete" />
+            {{ 'dwellings.list.delete' | transloco }}
+          </button>
+        </div>
+        @if (dwellingActionsError() && !dwellingActionsReady()) {
+          <button mat-button type="button" (click)="loadDwellingActions()">
+            {{ 'dwellings.list.retry' | transloco }}
+          </button>
+        }
+        <a
+          mat-stroked-button
+          class="space-route-link"
+          [routerLink]="['/dwellings', dwellingId(), 'floors']"
+          [queryParams]="{ floor: page().floorId }"
+        >
+          <app-space-icon matButtonIcon icon="stairs" />
+          {{ 'dwellings.rooms.manageFloors' | transloco }}
+        </a>
+        <h2 class="rooms-section-title">{{ 'dwellings.rooms.title' | transloco }}</h2>
+      }
+      @if (!manageFloors) {
+        <p class="mode-note supplies-note">{{ 'dwellings.modes.suppliesEmpty' | transloco }}</p>
+        <p class="mode-note automation-note">{{ 'dwellings.modes.automationEmpty' | transloco }}</p>
+      }
+      @if (!manageFloors && page().floors.length > 1) {
+        <div
+          class="floor-tabs"
+          role="group"
+          [attr.aria-label]="'dwellings.rooms.floorsTitle' | transloco"
+        >
+          @for (floor of page().floors; track floor.id) {
+            <button
+              type="button"
+              class="floor-tab"
+              [attr.aria-pressed]="page().floorId === floor.id"
+              [attr.aria-disabled]="page().isLoading || null"
+              (click)="chooseFloor(floor.id)"
+            >
+              {{ floor.name }}
+            </button>
+          }
+        </div>
+      }
+      @if (manageFloors) {
+        <button
+          mat-stroked-button
+          class="space-add-button"
+          type="button"
+          [disabled]="page().isLoading"
+          (click)="openFloor(null)"
+        >
+          <span matButtonIcon class="space-add-icon" aria-hidden="true">
+            <app-space-icon icon="stairs" />
+            <ng-container *ngTemplateOutlet="addMark" />
+          </span>
+          <span class="space-add-label">{{ 'dwellings.rooms.addFloor' | transloco }}</span>
+        </button>
+      } @else if (!manageFloors && page().floorId) {
+        <button
+          mat-stroked-button
+          class="space-add-button"
+          type="button"
+          [disabled]="page().isLoading"
+          (click)="open(null)"
+        >
+          <span matButtonIcon class="space-add-icon" aria-hidden="true">
+            <app-space-icon icon="door" />
+            <ng-container *ngTemplateOutlet="addMark" />
+          </span>
+          <span class="space-add-label">{{ 'dwellings.rooms.add' | transloco }}</span>
+        </button>
+      }
+    }
+  </header>
+</ng-template>
+
+<ng-template #addMark>
+  <svg
+    width="12"
+    height="12"
+    viewBox="0 0 12 12"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.75"
+    stroke-linecap="round"
+    aria-hidden="true"
+    focusable="false"
+  >
+    <path d="M6 1v10M1 6h10" />
+  </svg>
+</ng-template>
+
+<ng-template #spaceContent>
+  @if (page().dwellingId === dwellingId()) {
+    @if (page().isLoading) {
+      <p role="status" class="space-flow-item my-3">
+        {{
+          (manageFloors ? 'dwellings.rooms.loadingFloors' : 'dwellings.rooms.loading') | transloco
+        }}
+      </p>
+    }
+    @if (page().error; as error) {
+      <p role="alert" class="space-flow-item error my-3">
+        {{
+          (manageFloors && error.key === 'loadError'
+            ? 'dwellings.rooms.loadFloorsError'
+            : 'dwellings.rooms.' + error.key
+          ) | transloco
+        }}
+      </p>
+      @if (error.key === 'loadError') {
+        <button mat-button class="space-flow-item" type="button" (click)="load()">
+          {{ 'dwellings.list.retry' | transloco }}
+        </button>
+      }
+    }
+    @if (manageFloors) {
+      @if (page().floors.length) {
+        <ul class="record-list grid gap-3">
+          @for (floor of page().floors; track floor.id) {
+            <li class="record floor-card">
+              <h2 class="font-semibold">{{ floor.name }}</h2>
+              <div class="room-actions flex flex-wrap items-center gap-2">
+                <button
+                  mat-icon-button
+                  class="space-icon-action floor-edit"
+                  type="button"
+                  [disabled]="page().isLoading"
+                  (click)="openFloor(floor)"
+                  [attr.aria-label]="
+                    'dwellings.rooms.renameFloorNamed' | transloco: { name: floor.name }
+                  "
+                >
+                  <app-space-icon icon="edit" />
+                </button>
+                @if (page().floors.length > 1) {
+                  <button
+                    mat-icon-button
+                    class="space-icon-action floor-delete"
+                    type="button"
+                    [disabled]="page().isLoading"
+                    (click)="openFloor(floor, true)"
+                    [attr.aria-label]="
+                      'dwellings.rooms.deleteFloorNamed' | transloco: { name: floor.name }
+                    "
+                  >
+                    <app-space-icon icon="delete" />
+                  </button>
+                }
+              </div>
+            </li>
+          }
+        </ul>
+      }
+    } @else {
+      @if (page().floorId && page().rooms.length === 0 && !page().isLoading) {
+        <p class="space-flow-item my-3">{{ 'dwellings.rooms.empty' | transloco }}</p>
+      }
+      @if (page().rooms.length > 0) {
+        <ul
+          class="record-list grid gap-3"
+          cdkDropList
+          cdkDropListOrientation="mixed"
+          [cdkDropListDisabled]="!cardOrder.enabled() || page().isLoading"
+          (cdkDropListDropped)="cardOrder.drop($event)"
+        >
+          @for (room of cardOrder.ordered(); track room.id) {
+            <li
+              class="record room sortable-card"
+              cdkDrag
+              [cdkDragDisabled]="!cardOrder.enabled() || page().isLoading"
+              cdkDragPreviewContainer="parent"
+              [cdkDragStartDelay]="{ touch: 160, mouse: 0 }"
+            >
+              <div class="sortable-card-layout">
+                @if (cardOrder.enabled() && !page().isLoading) {
+                  <app-space-order-handle />
+                }
+                <div class="record-sort-content space-card-navigation">
+                  <h3 class="font-semibold">{{ room.name }}</h3>
+                  <a
+                    mat-flat-button
+                    class="space-detail-action"
+                    [routerLink]="[
+                      '/dwellings',
+                      dwellingId(),
+                      'floors',
+                      page().floorId,
+                      'rooms',
+                      room.id,
+                    ]"
+                    [attr.aria-label]="
+                      'dwellings.list.detailNamed' | transloco: { name: room.name }
+                    "
+                  >
+                    <app-space-icon icon="chevronRight" />
+                  </a>
+                </div>
+              </div>
+            </li>
+          }
+        </ul>
+      }
+    }
+  }
+</ng-template>
+
 <dialog #dialog aria-labelledby="room-dialog-title" (cancel)="preventCancelWhileLoading($event)">
   <h2 id="room-dialog-title" class="text-lg font-semibold">
     {{
@@ -113,7 +327,7 @@
         : isDeleting()
           ? 'dwellings.rooms.deleteTitle'
           : room()
-            ? 'dwellings.rooms.rename'
+            ? 'dwellings.rooms.editTitle'
             : 'dwellings.rooms.add'
       ) | transloco
     }}
@@ -149,7 +363,14 @@
       </p>
     }
     @if (dialog.open && page().error; as error) {
-      <p role="alert" class="error">{{ 'dwellings.rooms.' + error.key | transloco }}</p>
+      <p role="alert" class="error">
+        {{
+          (manageFloors && error.key === 'loadError'
+            ? 'dwellings.rooms.loadFloorsError'
+            : 'dwellings.rooms.' + error.key
+          ) | transloco
+        }}
+      </p>
       @if (error.key === 'floorChanged') {
         <button mat-button type="button" (click)="load(page().floorId ?? undefined)">
           {{ 'dwellings.list.retry' | transloco }}
@@ -179,3 +400,7 @@
     </div>
   </form>
 </dialog>
+
+@if (!roomDetail && !manageFloors) {
+  <app-dwelling-dialogs (saved)="refreshDwelling($event)" (deleted)="returnToDwellings($event)" />
+}

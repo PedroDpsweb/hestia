@@ -1,9 +1,11 @@
 {
+  "breadcrumb": "Breadcrumb",
   "modes": {
     "suppliesEmpty": "There is no utility data in this view yet.",
     "automationEmpty": "There are no devices in this view yet."
   },
   "list": {
+    "detailNamed": "Details for {{name}}",
     "title": "Dwellings",
     "add": "Add dwelling",
     "loading": "Loading dwellings…",
@@ -29,6 +31,9 @@
     "confirm": "Delete “{{name}}” and its attached documents? This action cannot be undone."
   },
   "documents": {
+    "pdf": "PDF",
+    "file": "File",
+    "downloadNamed": "Download {{name}}",
     "title": "Documents",
     "description": "Files attached to your home are kept here.",
     "loading": "Loading documents…",
@@ -41,14 +46,20 @@
     "generic": "We couldn't complete the request. Please try again."
   },
   "rooms": {
+    "dwellingUnavailable": "Dwelling unavailable",
+    "detailUnavailable": "This room is unavailable.",
+    "manageFloors": "Manage floors",
+    "floorsTitle": "Floors",
+    "loadingFloors": "Loading floors…",
+    "loadFloorsError": "Could not load floors.",
     "title": "Rooms",
-    "linkNamed": "Rooms in {{name}}",
     "back": "Back to dwellings",
     "add": "Add room",
     "loading": "Loading rooms…",
     "empty": "There are no rooms yet.",
-    "rename": "Rename",
-    "renameNamed": "Rename {{name}}",
+    "edit": "Edit",
+    "editNamed": "Edit {{name}}",
+    "editTitle": "Edit room",
     "deleteTitle": "Delete room",
     "confirm": "Delete “{{name}}”? This action cannot be undone.",
     "unavailable": "This dwelling is unavailable.",
@@ -56,8 +67,9 @@
     "writeError": "Could not save the change. Try again.",
     "invalidHierarchy": "This dwelling has spaces outside its floors.",
     "floor": "Floor",
-    "chooseFloor": "Choose a floor",
     "addFloor": "Add floor",
+    "renameFloorNamed": "Rename {{name}}",
+    "deleteFloorNamed": "Delete {{name}}",
     "renameFloor": "Rename floor",
     "deleteFloor": "Delete floor",
     "confirmFloor": "Delete “{{name}}”? Rooms that will be deleted: {{count}}. This action cannot be undone.",

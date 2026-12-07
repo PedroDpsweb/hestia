@@ -1,5 +1,5 @@
 @if (user(); as signedInUser) {
-  <h1 class="text-xl font-semibold">
+  <h1 class="home-title">
     {{ 'shell.home.welcome' | transloco: { name: signedInUser.displayName } }}
   </h1>
 }

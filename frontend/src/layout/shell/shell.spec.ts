@@ -77,20 +77,21 @@ describe('Shell', () => {
     });
   });
 
-  it('uses one primary navigation beside Home and marks the current section', async () => {
+  it('uses one primary navigation including Home and marks the current section', async () => {
     const harness = await RouterTestingHarness.create('/dwellings');
     const shell = harness.routeNativeElement!;
     expect(shell.querySelectorAll('nav')).toHaveLength(1);
     const navigation = shell.querySelector('nav')!;
-    const home = shell.querySelector<HTMLAnchorElement>('.shell-home')!;
-    expect(navigation.previousElementSibling).toBe(home);
-    expect(home.querySelector('.shell-home-label')?.textContent?.trim()).toBe('Inicio');
-    const [dwellings, documents] = navigation.querySelectorAll<HTMLAnchorElement>('a');
+    const [home, dwellings, documents] = navigation.querySelectorAll<HTMLAnchorElement>('a');
+    expect(home.textContent?.trim()).toBe('Inicio');
     expect(dwellings.textContent?.trim()).toBe('Viviendas');
     expect(documents.textContent?.trim()).toBe('Documentos');
-    expect(dwellings.getAttribute('aria-current')).toBe('page');
+    expect(dwellings.getAttribute('aria-current')).toBe('location');
     expect(documents.hasAttribute('aria-current')).toBe(false);
-    expect(navigation.querySelectorAll('svg[aria-hidden="true"]')).toHaveLength(2);
+    expect(navigation.querySelectorAll('svg[aria-hidden="true"]')).toHaveLength(3);
+
+    await harness.navigateByUrl('/dwellings/test-home/rooms');
+    expect(dwellings.getAttribute('aria-current')).toBe('location');
 
     documents.click();
     await harness.fixture.whenStable();
@@ -173,8 +174,8 @@ describe('Shell', () => {
     const harness = await RouterTestingHarness.create('/dwellings');
     const shell = harness.routeNativeElement!;
     const profile = shell.querySelector<HTMLButtonElement>('.shell-profile')!;
-    expect(profile.textContent!.trim()).toBe('Perfil');
-    expect(shell.querySelector('.shell-home')?.getAttribute('aria-label')).toBe('Inicio');
+    expect(profile.getAttribute('aria-label')).toBe('Perfil');
+    expect(shell.querySelector('nav a[href="/"]')?.textContent?.trim()).toBe('Inicio');
 
     profile.focus();
     profile.click();
@@ -190,12 +191,11 @@ describe('Shell', () => {
     await harness.fixture.whenStable();
 
     expect(dispatch).toHaveBeenCalledWith(new ChangeLanguage('en'));
-    expect(profile.textContent!.trim()).toBe('Profile');
+    expect(profile.getAttribute('aria-label')).toBe('Profile');
     expect(shell.querySelector('.shell-mode')?.getAttribute('aria-label')).toBe(
       'Display mode, Home',
     );
-    expect(shell.querySelector('.shell-home')?.getAttribute('aria-label')).toBe('Home');
-    expect(shell.querySelector('.shell-home-label')?.textContent?.trim()).toBe('Home');
+    expect(shell.querySelector('nav a[href="/"]')?.textContent?.trim()).toBe('Home');
     expect(document.activeElement).toBe(profile);
 
     profile.click();

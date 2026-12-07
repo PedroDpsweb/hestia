@@ -5,10 +5,12 @@ import { Rooms } from './rooms';
 import { RoomsService } from './rooms.service';
 import { RoomsStore } from './rooms.store';
 
-export const roomsRoutes: Routes = [
-  {
-    path: '',
-    component: Rooms,
-    providers: [provideStates([RoomsStore]), RoomsService, provideTranslocoScope('dwellings')],
-  },
-];
+const spaceRoute = {
+  path: '',
+  component: Rooms,
+  providers: [provideStates([RoomsStore]), RoomsService, provideTranslocoScope('dwellings')],
+};
+
+export const roomsRoutes: Routes = [spaceRoute];
+export const floorsRoutes: Routes = [{ ...spaceRoute, data: { manageFloors: true } }];
+export const roomDetailRoutes: Routes = [{ ...spaceRoute, data: { roomDetail: true } }];

@@ -1,0 +1,91 @@
+<dialog
+  #formDialog
+  aria-labelledby="dwelling-form-title"
+  (cancel)="preventCancelWhileLoading($event)"
+>
+  <h2 id="dwelling-form-title" class="text-lg font-semibold">
+    {{ (editing() ? 'dwellings.list.edit' : 'dwellings.list.add') | transloco }}
+  </h2>
+  <form [formGroup]="form" (ngSubmit)="save()" class="mt-4 grid gap-3" novalidate>
+    <label class="grid gap-1">
+      {{ 'dwellings.form.name' | transloco }}
+      <input
+        formControlName="name"
+        required
+        autofocus
+        [attr.aria-invalid]="form.controls.name.touched && form.controls.name.invalid"
+        [attr.aria-describedby]="
+          form.controls.name.touched && form.controls.name.invalid ? 'dwelling-name-error' : null
+        "
+      />
+    </label>
+    @if (form.controls.name.touched && form.controls.name.invalid) {
+      <p id="dwelling-name-error" class="error" role="alert">
+        {{ 'dwellings.form.nameRequired' | transloco }}
+      </p>
+    }
+    <label class="grid gap-1">
+      {{ 'dwellings.form.reference' | transloco }}
+      <input formControlName="cadastralReference" />
+    </label>
+    @if (!editing()) {
+      <label class="grid gap-1">
+        {{ 'dwellings.form.notaSimple' | transloco }}
+        <input
+          #notaSimpleInput
+          type="file"
+          accept=".pdf,application/pdf"
+          aria-describedby="nota-simple-help"
+          (change)="selectNotaSimple($event)"
+        />
+      </label>
+      <p id="nota-simple-help">{{ 'dwellings.form.notaSimpleHelp' | transloco }}</p>
+    }
+    @if (formDialog.open && error(); as message) {
+      <p role="alert" class="error">
+        {{ errorText(message) ? (errorText(message)! | transloco) : message }}
+      </p>
+    }
+    <div class="flex flex-wrap gap-2">
+      <button mat-button type="button" [disabled]="isLoading()" (click)="formDialog.close()">
+        {{ 'dwellings.form.cancel' | transloco }}
+      </button>
+      <button mat-flat-button type="submit" [disabled]="isLoading() || !hasLoaded()">
+        {{ 'dwellings.form.save' | transloco }}
+      </button>
+    </div>
+  </form>
+</dialog>
+
+<dialog
+  #deleteDialog
+  aria-labelledby="dwelling-delete-title"
+  aria-describedby="dwelling-delete-text"
+  (cancel)="preventCancelWhileLoading($event)"
+>
+  <h2 id="dwelling-delete-title" class="text-lg font-semibold">
+    {{ 'dwellings.delete.title' | transloco }}
+  </h2>
+  <p id="dwelling-delete-text" class="my-3">
+    {{ 'dwellings.delete.confirm' | transloco: { name: deleting()?.name } }}
+  </p>
+  @if (deleteDialog.open && error(); as message) {
+    <p role="alert" class="error">
+      {{ errorText(message) ? (errorText(message)! | transloco) : message }}
+    </p>
+  }
+  <div class="flex flex-wrap gap-2">
+    <button
+      mat-button
+      type="button"
+      autofocus
+      [disabled]="isLoading()"
+      (click)="deleteDialog.close()"
+    >
+      {{ 'dwellings.form.cancel' | transloco }}
+    </button>
+    <button mat-flat-button type="button" [disabled]="isLoading()" (click)="delete()">
+      {{ 'dwellings.list.delete' | transloco }}
+    </button>
+  </div>
+</dialog>
