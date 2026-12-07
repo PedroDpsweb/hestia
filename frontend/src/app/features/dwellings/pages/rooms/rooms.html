@@ -1,33 +1,38 @@
 <a mat-button routerLink="/dwellings">{{ 'dwellings.rooms.back' | transloco }}</a>
-<div class="mt-2 flex flex-wrap items-center justify-between gap-3">
-  <h1 #heading tabindex="-1" class="text-xl font-semibold">
+<header class="page-heading mt-2">
+  <h1 #heading tabindex="-1" class="page-title">
     {{ 'dwellings.rooms.title' | transloco }}
   </h1>
+  @if (page().dwellingId === dwellingId() ? page().dwellingName : null; as name) {
+    <p class="font-semibold">{{ name }}</p>
+  }
+  <p class="mode-note supplies-note">{{ 'dwellings.modes.suppliesEmpty' | transloco }}</p>
+  <p class="mode-note automation-note">{{ 'dwellings.modes.automationEmpty' | transloco }}</p>
   @if (page().dwellingId === dwellingId() && page().floorId) {
     <button mat-flat-button type="button" [disabled]="page().isLoading" (click)="open(null)">
       {{ 'dwellings.rooms.add' | transloco }}
     </button>
   }
-</div>
+</header>
 @if (page().dwellingId === dwellingId()) {
-  @if (page().dwellingName; as name) {
-    <p class="mt-2">{{ name }}</p>
-  }
   @if (page().dwellingName && page().floors.length) {
-    <section class="mt-3 grid gap-2">
+    <section class="record floor-controls grid gap-2">
       @if (page().floors.length > 1) {
         <label class="grid gap-1">
           {{ 'dwellings.rooms.floor' | transloco }}
-          <select #floorSelect [disabled]="page().isLoading" (change)="load(floorSelect.value)">
-            <option value="" disabled [selected]="!page().floorId">
-              {{ 'dwellings.rooms.chooseFloor' | transloco }}
-            </option>
-            @for (floor of page().floors; track floor.id) {
-              <option [value]="floor.id" [selected]="page().floorId === floor.id">
-                {{ floor.name }}
+          <span class="floor-select">
+            <select #floorSelect [disabled]="page().isLoading" (change)="load(floorSelect.value)">
+              <option value="" disabled [selected]="!page().floorId">
+                {{ 'dwellings.rooms.chooseFloor' | transloco }}
               </option>
-            }
-          </select>
+              @for (floor of page().floors; track floor.id) {
+                <option [value]="floor.id" [selected]="page().floorId === floor.id">
+                  {{ floor.name }}
+                </option>
+              }
+            </select>
+            <span class="selector-chevron" aria-hidden="true"></span>
+          </span>
         </label>
       }
       <div class="flex flex-wrap gap-2">
@@ -67,11 +72,11 @@
     <p class="my-3">{{ 'dwellings.rooms.empty' | transloco }}</p>
   }
   @if (page().rooms.length > 0) {
-    <ul class="mt-4 grid gap-3">
+    <ul class="mt-3 record-list grid gap-2">
       @for (room of page().rooms; track room.id) {
-        <li class="room rounded-lg border p-3">
+        <li class="record room flex flex-wrap items-center justify-between gap-x-2 px-3 py-1">
           <h2 class="font-semibold">{{ room.name }}</h2>
-          <div class="mt-2 flex flex-wrap gap-2">
+          <div class="flex flex-wrap">
             <button
               mat-button
               type="button"

@@ -1,6 +1,6 @@
 # `dwellings` — gestión de viviendas
 
-_Date: 2026-12-05_
+_Date: 2026-12-07_
 _Status: requires author review_
 
 El contrato propuesto permite que el propietario autenticado gestione varias viviendas.
@@ -22,6 +22,10 @@ CRUD. El shell no importa el slice.
 ## Acceptance criteria
 
 - Tras cargar, se distinguen lista vacía, lista con viviendas y error con opción de reintentar.
+- La lista se desplaza dentro del panel de Viviendas cuando no cabe, manteniendo visible
+  el encabezado. En ventanas muy bajas, se permite desplazar la página entera.
+- «Añadir vivienda» usa un botón de contorno con una casa y un signo + decorativos.
+  La etiqueta sigue visible y abre el mismo formulario de alta.
 - Se rechaza un nombre vacío o compuesto solo por espacios. Un alta sin referencia usa un UUID
   generado por la base, guarda el nombre recortado y reaparece al recargar.
 - La edición conserva el UUID, permite añadir, cambiar o quitar la referencia y persiste al
@@ -74,3 +78,7 @@ Las operaciones respetan la propiedad y la jerarquía de la vivienda.
   o gastos asociados? El CRUD conserva las reglas de cascada del esquema.
 - ¿Cómo se gestionarán los datos vinculados si se quiere borrar una planta?
 - Archivar una vivienda para retirarla de la lista activa sin perder su historial, con opción de restaurarla.
+
+La presentación de Viviendas y Estancias sigue los [criterios de Hogar](../design-system.md#hogar-en-viviendas-y-estancias).
+En Estancias, la [viñeta y el selector de planta](../design-system.md#ilustración-de-estancias-y-selector-de-planta)
+siguen el modo activo.

@@ -1,4 +1,8 @@
 {
+  "modes": {
+    "suppliesEmpty": "Todavía no hay datos de suministros en esta vista.",
+    "automationEmpty": "Todavía no hay dispositivos en esta vista."
+  },
   "list": {
     "title": "Viviendas",
     "add": "Añadir vivienda",

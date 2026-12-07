@@ -1,78 +1,107 @@
-<div class="flex flex-wrap items-center justify-between gap-3">
-  <h1 #heading tabindex="-1" class="text-xl font-semibold">
-    {{ 'dwellings.list.title' | transloco }}
-  </h1>
-  <button
-    mat-flat-button
-    type="button"
-    [disabled]="!hasLoaded() || isLoading()"
-    (click)="openForm(null)"
-  >
-    {{ 'dwellings.list.add' | transloco }}
-  </button>
-</div>
-
-@if (isLoading()) {
-  <p role="status" class="my-3">{{ 'dwellings.list.loading' | transloco }}</p>
-}
-@if (error(); as message) {
-  <p role="alert" class="error my-3">
-    {{ errorText(message) ? (errorText(message)! | transloco) : message }}
-  </p>
-  @if (!hasLoaded()) {
-    <button mat-button type="button" (click)="load()">
-      {{ 'dwellings.list.retry' | transloco }}
+<section class="dwellings-panel">
+  <header class="page-heading">
+    <h1 #heading id="dwellings-title" tabindex="-1" class="page-title">
+      {{ 'dwellings.list.title' | transloco }}
+    </h1>
+    <p class="mode-note supplies-note">{{ 'dwellings.modes.suppliesEmpty' | transloco }}</p>
+    <p class="mode-note automation-note">{{ 'dwellings.modes.automationEmpty' | transloco }}</p>
+    <button
+      mat-stroked-button
+      class="add-dwelling"
+      type="button"
+      [disabled]="!hasLoaded() || isLoading()"
+      (click)="openForm(null)"
+    >
+      <svg
+        matButtonIcon
+        aria-hidden="true"
+        focusable="false"
+        width="20"
+        height="20"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.75"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="M2 11 9 4l7 7M4 10v10h10V10M8 20v-4h3v4M19 11v6m-3-3h6" />
+      </svg>
+      {{ 'dwellings.list.add' | transloco }}
     </button>
-  }
-}
+  </header>
 
-@if (hasLoaded()) {
-  @if (dwellings().length === 0) {
-    <p class="my-3">{{ 'dwellings.list.empty' | transloco }}</p>
-  } @else {
-    <ul class="mt-4 grid gap-3">
-      @for (dwelling of dwellings(); track dwelling.id) {
-        <li class="dwelling rounded-lg border p-3">
-          <h2 class="font-semibold">{{ dwelling.name }}</h2>
-          @if (dwelling.cadastralReference) {
-            <p class="mt-1">
-              {{
-                'dwellings.list.reference' | transloco: { reference: dwelling.cadastralReference }
-              }}
-            </p>
-          }
-          <div class="mt-2 flex flex-wrap gap-2">
-            <a
-              mat-button
-              [routerLink]="['/dwellings', dwelling.id, 'rooms']"
-              [attr.aria-label]="'dwellings.rooms.linkNamed' | transloco: { name: dwelling.name }"
-            >
-              {{ 'dwellings.rooms.title' | transloco }}
-            </a>
-            <button
-              mat-button
-              type="button"
-              [disabled]="isLoading()"
-              (click)="openForm(dwelling)"
-              [attr.aria-label]="'dwellings.list.editNamed' | transloco: { name: dwelling.name }"
-            >
-              {{ 'dwellings.list.edit' | transloco }}
-            </button>
-            <button
-              mat-button
-              type="button"
-              [disabled]="isLoading()"
-              (click)="openDelete(dwelling)"
-              [attr.aria-label]="'dwellings.list.deleteNamed' | transloco: { name: dwelling.name }"
-            >
-              {{ 'dwellings.list.delete' | transloco }}
-            </button>
-          </div>
-        </li>
+  <div class="dwellings-scroll" role="region" aria-labelledby="dwellings-title" tabindex="0">
+    @if (isLoading()) {
+      <p role="status" class="my-3">{{ 'dwellings.list.loading' | transloco }}</p>
+    }
+    @if (error(); as message) {
+      <p role="alert" class="error my-3">
+        {{ errorText(message) ? (errorText(message)! | transloco) : message }}
+      </p>
+      @if (!hasLoaded()) {
+        <button mat-button type="button" (click)="load()">
+          {{ 'dwellings.list.retry' | transloco }}
+        </button>
       }
-    </ul>
-  }
-}
+    }
+
+    @if (hasLoaded()) {
+      @if (dwellings().length === 0) {
+        <p class="my-3">{{ 'dwellings.list.empty' | transloco }}</p>
+      } @else {
+        <ul class="record-list grid gap-3">
+          @for (dwelling of dwellings(); track dwelling.id) {
+            <li class="record dwelling p-3">
+              <h2 class="font-semibold">{{ dwelling.name }}</h2>
+              @if (dwelling.cadastralReference) {
+                <p class="mt-1">
+                  {{
+                    'dwellings.list.reference'
+                      | transloco: { reference: dwelling.cadastralReference }
+                  }}
+                </p>
+              }
+              <div class="mt-2 flex flex-wrap gap-2">
+                <a
+                  mat-flat-button
+                  [routerLink]="['/dwellings', dwelling.id, 'rooms']"
+                  [attr.aria-label]="
+                    'dwellings.rooms.linkNamed' | transloco: { name: dwelling.name }
+                  "
+                >
+                  {{ 'dwellings.rooms.title' | transloco }}
+                </a>
+                <button
+                  mat-button
+                  type="button"
+                  [disabled]="isLoading()"
+                  (click)="openForm(dwelling)"
+                  [attr.aria-label]="
+                    'dwellings.list.editNamed' | transloco: { name: dwelling.name }
+                  "
+                >
+                  {{ 'dwellings.list.edit' | transloco }}
+                </button>
+                <button
+                  mat-button
+                  type="button"
+                  [disabled]="isLoading()"
+                  (click)="openDelete(dwelling)"
+                  [attr.aria-label]="
+                    'dwellings.list.deleteNamed' | transloco: { name: dwelling.name }
+                  "
+                >
+                  {{ 'dwellings.list.delete' | transloco }}
+                </button>
+              </div>
+            </li>
+          }
+        </ul>
+      }
+    }
+  </div>
+</section>
 
 <dialog
   #formDialog
