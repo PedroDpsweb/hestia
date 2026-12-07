@@ -18,7 +18,7 @@ export class RoomsService {
   async load(dwellingId: string, selectedFloorId?: string) {
     const { data: dwelling } = await this.client
       .from('spaces')
-      .select('name')
+      .select('name,cadastral_reference')
       .eq('id', dwellingId)
       .eq('kind', 'dwelling')
       .is('parent_id', null)
@@ -34,6 +34,7 @@ export class RoomsService {
 
     return {
       dwellingName: dwelling.name as string,
+      cadastralReference: dwelling.cadastral_reference as string | null,
       floors,
       floorId,
       rooms: floorId ? await this.loadRooms(floorId) : [],

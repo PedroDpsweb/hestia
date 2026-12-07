@@ -36,13 +36,23 @@ o iconos además del color, foco visible y acceso por teclado. Los controles ten
 táctiles cómodas y separadas. Las transiciones respetarán la preferencia de movimiento
 reducido. El selector conservará el foco al cambiar de modo.
 
+## Referencia visual de Hogar
+
+El [boceto original de Hogar y Suministros](https://chatgpt.com/api/library/files/libfile_3d019d8e33808191a8e341a90a359eaa/download)
+es la referencia visual: fondo crema de página, tinta verde oscura, titulares serif,
+tarjetas claras con borde cálido visible y sombra corta, y líneas divisorias finas.
+Hogar conserva la paleta clara aunque el sistema esté en oscuro. Los otros modos
+conservan sus paletas.
+La vista de cocina es conceptual: ni su dibujo ni sus cifras describen una vivienda real.
+
 ## Modos propuestos
 
 ### Hogar · predeterminado, nombre provisional
 
 - **Intención.** Cuaderno de casa contemporáneo, cálido y editorial.
 - **Prioridad.** Elementos de la vivienda y tareas cotidianas.
-- **Recursos.** Marfil `#F7F2E8` en superficies, verde oscuro `#173A36` para texto,
+- **Recursos.** Crema `#F8F1E7` en página, marfil `#FFFAF2` en tarjetas, borde cálido
+  `#CEBCA9` y verde oscuro `#102C23` para texto,
   petróleo `#155E63` para énfasis y terracota `#A55843` como detalle. Serif reservada
   para grandes titulares y sans legible para el cuerpo y los controles.
 - **Ejemplo y criterio.** Al abrir Cocina con el modo predeterminado, sus elementos
@@ -93,42 +103,79 @@ especificaciones propias.
 
 ## Hogar en Viviendas y Estancias
 
-- Viviendas presenta un único panel temático que llena el espacio disponible, respetando
-  el padding y las barras de navegación. El título y «Añadir vivienda» quedan visibles.
-  Las viviendas aparecen como tarjetas separadas dentro del panel. Si no caben,
-  solo se desplaza la lista, con acceso por teclado y un foco visible. En ventanas muy
-  bajas, la página puede desplazarse normalmente para no ocultar acciones.
-- A 320 y 390 px, las tarjetas se apilan sin desplazamiento horizontal, incluso con
-  nombres largos. En pantallas amplias se distribuyen en las columnas que quepan.
-  Estancias no adopta este panel y conserva su máximo de 80rem.
-- Estancias muestra el nombre de la vivienda en la cabecera y agrupa los controles de planta
-  antes de las filas de estancias. Con una planta la selección es implícita. Con varias se
-  conserva el selector. Las filas compactas mantienen las acciones de renombrar y eliminar.
-- El icono de casa de la barra autenticada enlaza a `/` y su nombre accesible es Inicio o
-  Home. La navegación a `/dwellings` se llama Viviendas o Dwellings. La pantalla de acceso
+- Viviendas, Estancias y Gestionar plantas muestran las tarjetas directamente en la
+  página, sin panel exterior ni desplazamiento anidado. En una lista larga la barra
+  de scroll aparece en el borde de la ventana. Las tarjetas de Viviendas y Plantas
+  son planas y conservan el borde cálido.
+- En Viviendas y Estancias el chevrón a la derecha es la única acción de la tarjeta y
+  lleva a su ficha. Editar y Borrar se muestran en la ficha; Borrar conserva el
+  diálogo de confirmación. En Gestionar plantas, las tarjetas sí conservan el lápiz
+  y la papelera, con nombres accesibles.
+- Las tarjetas de Viviendas y Estancias tienen 0,25 rem de padding al inicio.
+  A 320 y 390 px se apilan sin desplazamiento horizontal, incluso con nombres largos.
+  En pantallas amplias se distribuyen en las columnas que quepan.
+- La ficha de vivienda muestra el nombre, las estancias y «Gestionar plantas», con
+  el icono de escalera y texto. Las pestañas para cambiar de planta solo aparecen
+  cuando hay varias. Gestionar plantas mantiene las migas «Viviendas / [vivienda] /
+  Plantas» y un botón «Añadir planta» con escalera y «+».
+- El enlace Inicio (Home en inglés) lleva a `/` en la navegación principal. La navegación a `/dwellings` se llama Viviendas o Dwellings. La pantalla de acceso
   conserva el nombre Hestia y la barra conserva los controles de idioma y cierre de sesión.
 - Revisar ambas vistas en claro y oscuro, en español e inglés, con foco visible y con los
   estados de carga, error y vacío.
+
+## Inicio
+
+- El saludo usa la misma tipografía de encabezado y la tinta del modo activo que
+  Documentos. En Hogar se lee oscuro sobre crema también con el sistema en oscuro.
+
+## Documentos
+
+- Documentos comparte las migas de pan, el encabezado y el scroll de página de
+  Viviendas. El texto y las tarjetas usan la tinta, la superficie y el borde del modo
+  activo. En Hogar conservan el contraste sobre crema aunque el sistema esté en oscuro.
+- Cada archivo tiene una tarjeta plana, un icono de documento, su nombre y una etiqueta
+  de formato legible. Descargar conserva texto e icono. En móvil la acción baja si falta
+  espacio, y los nombres largos se leen sin desbordar.
+
+## Reordenación de tarjetas
+
+- Viviendas, Estancias y Documentos tienen un asa de puntos a la izquierda cuando hay varias tarjetas.
+  La franja es estrecha, con el icono centrado en ambos ejes y un área de pulsación
+  de al menos 44 × 44 px. El fondo al pasar el ratón es rectangular y vertical,
+  sin sombra ni desbordar la franja. El centro vertical se mantiene con nombres largos.
+  El botón no ocupa toda la altura. La línea divisoria mantiene los mismos
+  márgenes de arriba y abajo en reposo y durante el arrastre.
+  Solo el asa inicia el arrastre; pulsarla sin arrastrar no abre ningún menú.
+  Los botones de la tarjeta y el scroll fuera del asa no cambian.
+- Se puede ordenar en una columna o en cuadrícula. La preferencia pertenece a la cuenta
+  en ese navegador; las estancias usan un orden independiente para cada planta. Esta
+  persistencia es provisional; ver [limitación conocida](features/dwellings.md#known-issues).
 
 ## Navegación autenticada
 
 - A partir de 48rem, la barra superior reúne Inicio, Viviendas y Documentos. Los tres
   enlaces muestran icono y texto, incluido Inicio (Home en inglés). No hay barra lateral ni
   una columna reservada para ella: el contenido ocupa el ancho disponible.
-- Por debajo de 48rem, Viviendas y Documentos siguen en la barra inferior, con texto
-  y sin duplicarlos arriba. Inicio conserva solo la casita arriba, con nombre accesible. Se conservan las rutas y el indicador de página activa.
-  El selector de modo y Perfil no son destinos de navegación.
+- Por debajo de 48rem, Inicio, Viviendas y Documentos aparecen abajo con iconos y
+  etiquetas legibles. Se marca la sección activa también al entrar en sus vistas hijas.
+  La barra superior móvil solo contiene el modo a la izquierda y el icono de perfil a
+  la derecha. Una línea fina separa ambas barras del contenido.
+- La barra inferior de Hogar es papel crema opaco, con línea cálida y sin sombra
+  ni desenfoque. Solo Domótica usa cristal azul noche con desenfoque; si no se
+  admite o se pide reducir transparencias, usa la superficie opaca. Las listas
+  largas dejan aire entre la última tarjeta y la barra al llegar al final. Durante el scroll,
+  las etiquetas y acciones de las tarjetas pasan detrás de la barra, nunca por encima.
+- Viviendas y Estancias muestran primero la ruta de navegación. En Estancias incluye
+  el acceso a Viviendas, el nombre de la vivienda y la planta cuando está seleccionada
+  y hay varias. El último segmento identifica la vista actual.
 
 ## Selector de modo y menú de perfil
 
-- En la barra autenticada, Inicio conserva su posición y enlace. El selector, siempre
-  visible, muestra Hogar, Suministros o Domótica y se puede usar con teclado y tacto.
-  En móvil, el botón de modo se centra geométricamente en la barra a 320 y 390 px,
-  con Inicio a la izquierda y Perfil a la derecha. Muestra el modo activo y un chevrón.
-  El menú marca la opción activa, permite navegar con flechas y devuelve el foco al
-  botón al elegir o al pulsar Escape.
-  A la derecha, Perfil abre un menú con el idioma activo y las alternativas ES/EN,
-  separados de Cerrar sesión. Cerrar el menú devuelve el foco a Perfil.
+- El selector muestra Hogar, Suministros o Domótica, sin recortes en móvil, y su chevrón.
+  En la barra de 56 px, el contorno mide 38 px de alto y el área táctil conserva 44 px.
+  El menú marca la opción activa, permite navegar con flechas y devuelve el foco al botón.
+  El icono de Perfil, etiquetado para lectores de pantalla, conserva el menú de idiomas
+  y el cierre de sesión. El avatar personal es una mejora futura.
 - El modo se conserva mientras esté abierto el shell autenticado, también al navegar
   entre sus pantallas. Una recarga completa o una nueva sesión empieza en Hogar.
   Cambiar el modo mantiene la URL, la vista activa, la planta y el foco en el selector.
@@ -145,9 +192,10 @@ especificaciones propias.
 
 ## Ilustraciones en Estancias
 
-Las ilustraciones decorativas de Estancias quedan aplazadas. Los bocetos de referencia
-siguen disponibles como inspiración visual para una futura propuesta. La interfaz actual
-mantiene las tarjetas, los modos y el selector de planta sin ilustraciones añadidas.
+Una futura ampliación de la ficha de estancia reserva el protagonismo visual a una ilustración cuidada,
+como la cocina del boceto: líneas finas, colores cálidos y detalles propios del lugar.
+No se añaden ilustraciones genéricas a las listas ni se presentan como planos reales.
+La ficha inicial muestra el nombre y la planta, sin ilustración. La ampliación visual se revisará antes de implementarla.
 
 ## Open questions
 

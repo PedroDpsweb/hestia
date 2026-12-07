@@ -1,3 +1,5 @@
+import { CdkDrag, CdkDropList } from '@angular/cdk/drag-drop';
+import { By } from '@angular/platform-browser';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
@@ -17,10 +19,14 @@ describe('Hestia navigation', () => {
   const dwelling = {
     id: '10000000-0000-4000-8000-000000000001',
     name: 'Vivienda de prueba',
-    cadastral_reference: null,
+    cadastral_reference: null as string | null,
   };
   const floorId = '10000000-0000-4000-8000-000000000002';
-  const roomsPath = '/dwellings/' + dwelling.id + '/rooms';
+  const secondFloorId = '10000000-0000-4000-8000-000000000003';
+  const dwellingPath = '/dwellings/' + dwelling.id;
+  const roomsPath = dwellingPath + '/rooms';
+  const roomPath = dwellingPath + '/floors/' + floorId + '/rooms/room-id';
+  let dwellingRemoved: boolean;
   let rooms: { id: string; name: string }[];
   const rpc = vi.fn(() => ({
     throwOnError: async () => ({ data: [{ id: floorId, name: 'Main floor' }] }),
@@ -30,13 +36,21 @@ describe('Hestia navigation', () => {
     title: 'Nota simple sintética.pdf',
     mime_type: 'application/pdf',
   };
+  const secondDocument = {
+    id: 'second-document-id',
+    title: 'Plano sintético.pdf',
+    mime_type: 'application/pdf',
+  };
   const auth = {
     currentUser: vi.fn(),
     consumeReturnPath: vi.fn(),
     onUserChange: vi.fn(),
   };
   const from = vi.fn((table: string) => {
-    const result = { data: table === 'documents' ? [document] : [dwelling], error: null };
+    const result = {
+      data: table === 'documents' ? [document, secondDocument] : dwellingRemoved ? [] : [dwelling],
+      error: null,
+    };
     const mutateRoom = (mutate: (id: string) => object) => ({
       eq: (column: string, value: string) => {
         expect([column, value]).toEqual(['parent_id', floorId]);
@@ -47,20 +61,23 @@ describe('Hestia navigation', () => {
     });
     return {
       select: (fields: string) => ({
+        in: async () => ({ data: [], error: null }),
         eq: (column: string, id: string) =>
           column === 'parent_id'
-            ? {
-                eq: () => ({
-                  order: () => ({
+            ? fields === 'id'
+              ? { data: [], error: null }
+              : {
+                  eq: () => ({
                     order: () => ({
-                      throwOnError: async () => {
-                        expect(id).toBe(floorId);
-                        return { data: rooms };
-                      },
+                      order: () => ({
+                        throwOnError: async () => {
+                          expect([floorId, secondFloorId]).toContain(id);
+                          return { data: id === floorId ? rooms : [] };
+                        },
+                      }),
                     }),
                   }),
-                }),
-              }
+                }
             : {
                 eq: () => ({
                   is: () => ({
@@ -85,17 +102,50 @@ describe('Hestia navigation', () => {
           rooms.push(room);
           return room;
         }),
-      update: ({ name }: { name: string }) =>
-        mutateRoom((id) => {
-          const room = rooms.find((row) => row.id === id)!;
-          room.name = name;
-          return room;
-        }),
-      delete: () =>
-        mutateRoom((id) => {
-          rooms = rooms.filter((room) => room.id !== id);
-          return { id };
-        }),
+      update: ({
+        name,
+        cadastral_reference,
+      }: {
+        name: string;
+        cadastral_reference?: string | null;
+      }) => ({
+        eq: (column: string, value: string) =>
+          column === 'id'
+            ? {
+                eq: () => ({
+                  is: () =>
+                    writeResult(() => {
+                      expect(value).toBe(dwelling.id);
+                      dwelling.name = name;
+                      dwelling.cadastral_reference = cadastral_reference ?? null;
+                      return dwelling;
+                    }),
+                }),
+              }
+            : mutateRoom((id) => {
+                const room = rooms.find((row) => row.id === id)!;
+                room.name = name;
+                return room;
+              }).eq(column, value),
+      }),
+      delete: () => ({
+        eq: (column: string, value: string) =>
+          column === 'id'
+            ? {
+                eq: () => ({
+                  is: () =>
+                    writeResult(() => {
+                      expect(value).toBe(dwelling.id);
+                      dwellingRemoved = true;
+                      return { id: value };
+                    }),
+                }),
+              }
+            : mutateRoom((id) => {
+                rooms = rooms.filter((room) => room.id !== id);
+                return { id };
+              }).eq(column, value),
+      }),
     };
   });
 
@@ -113,6 +163,9 @@ describe('Hestia navigation', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     rooms = [];
+    dwelling.name = 'Vivienda de prueba';
+    dwelling.cadastral_reference = null;
+    dwellingRemoved = false;
     TestBed.configureTestingModule({
       providers: [
         provideRouter(appRoutes, withComponentInputBinding()),
@@ -152,6 +205,15 @@ describe('Hestia navigation', () => {
     harness.detectChanges();
     expect(router.url).toBe('/documents');
     expect(harness.routeNativeElement?.textContent).toContain('Nota simple sintética.pdf');
+    const documents = harness.routeNativeElement?.querySelector('app-documents');
+    expect(documents?.hasAttribute('data-flat-space-view')).toBe(true);
+    expect(documents?.querySelector('nav [aria-current="page"]')?.textContent?.trim()).toBe(
+      'Documentos',
+    );
+    expect(documents?.querySelector('.document-format')?.textContent?.trim()).toBe('PDF');
+    expect(documents?.querySelector('.document-download')?.getAttribute('aria-label')).toBe(
+      'Descargar Nota simple sintética.pdf',
+    );
 
     await harness.navigateByUrl('/dwelling');
     expect(router.url).toBe('/dwellings');
@@ -159,37 +221,236 @@ describe('Hestia navigation', () => {
     expect(router.url).toBe('/');
     expect(harness.routeNativeElement?.querySelector('app-home')).toBeTruthy();
   });
-  it('returns to the protected rooms link and supports the room workflow from Viviendas', async () => {
+  it('reorders documents and restores the account preference when reopening the list', async () => {
+    const owner = aSignedInUser();
+    const key = `hestia:card-order:v1:${owner.id}:documents`;
+    localStorage.removeItem(key);
+    try {
+      auth.currentUser.mockResolvedValue(owner);
+      auth.consumeReturnPath.mockReturnValue(null);
+      await firstValueFrom(TestBed.inject(Store).dispatch(new RestoreSession()));
+      const harness = await RouterTestingHarness.create('/documents');
+      const visibleOrder = () =>
+        Array.from(harness.routeNativeElement!.querySelectorAll('app-documents .record h2'), (h) =>
+          h.textContent?.trim(),
+        );
+      await harness.fixture.whenStable();
+      harness.detectChanges();
+
+      expect(visibleOrder()).toEqual([document.title, secondDocument.title]);
+      expect(
+        harness.routeNativeElement!.querySelector(
+          'app-documents .record:last-child app-space-order-handle .order-grip',
+        ),
+      ).toBeTruthy();
+      const list = harness
+        .routeDebugElement!.query(By.directive(CdkDropList))
+        .injector.get(CdkDropList);
+      const item = harness
+        .routeDebugElement!.queryAll(By.directive(CdkDrag))[1]
+        .injector.get(CdkDrag);
+      list.dropped.emit({
+        previousIndex: 1,
+        currentIndex: 0,
+        item,
+        container: list,
+        previousContainer: list,
+        isPointerOverContainer: true,
+        distance: { x: 0, y: -50 },
+        dropPoint: { x: 0, y: 0 },
+        event: new MouseEvent('mouseup'),
+      });
+      harness.detectChanges();
+      expect(visibleOrder()).toEqual([secondDocument.title, document.title]);
+      expect(localStorage.getItem(key)).toBe(JSON.stringify([secondDocument.id, document.id]));
+
+      await harness.navigateByUrl('/');
+      await harness.navigateByUrl('/documents');
+      await harness.fixture.whenStable();
+      harness.detectChanges();
+      expect(visibleOrder()).toEqual([secondDocument.title, document.title]);
+    } finally {
+      localStorage.removeItem(key);
+    }
+  });
+
+  it('keeps the active floor when returning from a room in a multi-floor dwelling', async () => {
+    const roomId = '10000000-0000-4000-8000-000000000004';
+    const detailPath = `${dwellingPath}/floors/${floorId}/rooms/${roomId}`;
+    const defaultRpc = rpc.getMockImplementation()!;
+    rpc.mockImplementation(() => ({
+      throwOnError: async () => ({
+        data: [
+          { id: floorId, name: 'Main floor' },
+          { id: secondFloorId, name: 'Second floor' },
+        ],
+      }),
+    }));
+    try {
+      auth.currentUser.mockResolvedValue(aSignedInUser());
+      auth.consumeReturnPath.mockReturnValue(null);
+      rooms = [{ id: roomId, name: 'Cocina' }];
+      await firstValueFrom(TestBed.inject(Store).dispatch(new RestoreSession()));
+      const harness = await RouterTestingHarness.create(detailPath);
+      await harness.fixture.whenStable();
+      harness.detectChanges();
+      expect(harness.routeNativeElement?.querySelector('app-rooms h1')?.textContent?.trim()).toBe(
+        'Cocina',
+      );
+      harness.routeNativeElement
+        ?.querySelector<HTMLAnchorElement>(`a[href="${dwellingPath}?floor=${floorId}"]`)
+        ?.click();
+      await harness.fixture.whenStable();
+      harness.detectChanges();
+      const floorTabs = () =>
+        Array.from(harness.routeNativeElement!.querySelectorAll<HTMLButtonElement>('.floor-tab'));
+      expect(floorTabs().map((tab) => tab.textContent?.trim())).toEqual([
+        'Main floor',
+        'Second floor',
+      ]);
+      expect(floorTabs().map((tab) => tab.getAttribute('aria-pressed'))).toEqual(['true', 'false']);
+      expect(harness.routeNativeElement?.textContent).toContain('Cocina');
+
+      floorTabs()[1].click();
+      await harness.fixture.whenStable();
+      harness.detectChanges();
+      expect(TestBed.inject(Router).url).toBe(dwellingPath + '?floor=' + secondFloorId);
+      expect(floorTabs().map((tab) => tab.getAttribute('aria-pressed'))).toEqual(['false', 'true']);
+      expect(harness.routeNativeElement?.textContent).toContain('Todavía no hay estancias');
+      expect(harness.routeNativeElement?.textContent).not.toContain('Cocina');
+
+      await harness.navigateByUrl(
+        detailPath.replace(floorId, '10000000-0000-4000-8000-000000000005'),
+      );
+      await harness.fixture.whenStable();
+      harness.detectChanges();
+      expect(harness.routeNativeElement?.querySelector('[role="alert"]')?.textContent).toContain(
+        'Esta estancia no está disponible.',
+      );
+      expect(harness.routeNativeElement?.textContent).not.toContain('Cocina');
+
+      await harness.navigateByUrl(dwellingPath + '/floors?floor=' + secondFloorId);
+      await harness.fixture.whenStable();
+      harness.detectChanges();
+      const management = harness.routeNativeElement!;
+      expect(management.querySelector('.floor-tabs')).toBeNull();
+      expect(
+        Array.from(management.querySelectorAll('.floor-card h2'), (h) => h.textContent?.trim()),
+      ).toEqual(['Main floor', 'Second floor']);
+      expect(management.querySelector('nav [aria-current="page"]')?.textContent?.trim()).toBe(
+        'Plantas',
+      );
+      expect(
+        management.querySelector(`nav a[href="${dwellingPath}?floor=${secondFloorId}"]`),
+      ).toBeTruthy();
+
+      const dialog = management.querySelector<HTMLDialogElement>('dialog')!;
+      dialog.showModal = () => dialog.setAttribute('open', '');
+      dialog.close = () => dialog.removeAttribute('open');
+      const trash = management.querySelector<HTMLButtonElement>(
+        '.floor-delete[aria-label="Borrar Main floor"]',
+      )!;
+      await vi.waitFor(() => {
+        harness.detectChanges();
+        expect(trash.disabled).toBe(false);
+      });
+      trash.click();
+      await vi.waitFor(() => {
+        harness.detectChanges();
+        expect(dialog.open).toBe(true);
+      });
+      expect(dialog.textContent).toContain('«Main floor»');
+      expect(dialog.textContent).toContain('Estancias que se borrarán: 1');
+      expect(rpc).not.toHaveBeenCalledWith('delete_dwelling_floor', expect.anything());
+      dialog.querySelector<HTMLButtonElement>('[data-cancel]')!.click();
+      expect(dialog.open).toBe(false);
+    } finally {
+      rpc.mockImplementation(defaultRpc);
+    }
+  });
+
+  it('edits and deletes a dwelling only from its own detail', async () => {
+    auth.currentUser.mockResolvedValue(aSignedInUser());
+    auth.consumeReturnPath.mockReturnValue(null);
+    await firstValueFrom(TestBed.inject(Store).dispatch(new RestoreSession()));
+    const harness = await RouterTestingHarness.create(dwellingPath);
+    const page = harness.routeNativeElement!;
+    const getAction = (selector: string) => page.querySelector<HTMLButtonElement>(selector);
+    for (const dialog of page.querySelectorAll<HTMLDialogElement>('app-dwelling-dialogs dialog')) {
+      dialog.showModal = () => dialog.setAttribute('open', '');
+      dialog.close = () => dialog.removeAttribute('open');
+    }
+    await vi.waitFor(() => {
+      harness.detectChanges();
+      expect(getAction('.dwelling-edit')?.disabled).toBe(false);
+    });
+    getAction('.dwelling-edit')!.click();
+    harness.detectChanges();
+    const form = page.querySelector<HTMLFormElement>('app-dwelling-dialogs form')!;
+    const name = form.querySelector<HTMLInputElement>('input[formControlName="name"]')!;
+    expect(name.value).toBe('Vivienda de prueba');
+    name.value = 'Casa renombrada';
+    name.dispatchEvent(new Event('input'));
+    form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    await vi.waitFor(() => {
+      harness.detectChanges();
+      expect(page.querySelector('app-rooms h1')?.textContent?.trim()).toBe('Casa renombrada');
+    });
+
+    await vi.waitFor(() => {
+      harness.detectChanges();
+      expect(getAction('.dwelling-delete')?.disabled).toBe(false);
+    });
+    getAction('.dwelling-delete')!.click();
+    harness.detectChanges();
+    const confirmation = page.querySelector<HTMLDialogElement>(
+      'dialog[aria-labelledby="dwelling-delete-title"]',
+    )!;
+    expect(confirmation.open).toBe(true);
+    expect(confirmation.textContent).toContain('Casa renombrada');
+    confirmation.querySelector<HTMLButtonElement>('button[autofocus]')!.click();
+    expect(dwellingRemoved).toBe(false);
+    getAction('.dwelling-delete')!.click();
+    harness.detectChanges();
+    confirmation.querySelector<HTMLButtonElement>('button[mat-flat-button]')!.click();
+    await vi.waitFor(() => {
+      harness.detectChanges();
+      expect(dwellingRemoved).toBe(true);
+      expect(TestBed.inject(Router).url).toBe('/dwellings');
+    });
+  });
+
+  it('opens the dwelling, manages rooms, and returns from a room detail', async () => {
     auth.currentUser.mockResolvedValue(null);
     auth.consumeReturnPath.mockReturnValue(null);
     const store = TestBed.inject(Store);
     const router = TestBed.inject(Router);
     await firstValueFrom(store.dispatch(new RestoreSession()));
     const harness = await RouterTestingHarness.create(roomsPath);
-    expect(router.parseUrl(router.url).queryParams['returnTo']).toBe(roomsPath);
+    expect(router.parseUrl(router.url).queryParams['returnTo']).toBe(dwellingPath);
     expect(rpc).not.toHaveBeenCalled();
 
     auth.currentUser.mockResolvedValue(aSignedInUser());
-    auth.consumeReturnPath.mockReturnValue(roomsPath);
+    auth.consumeReturnPath.mockReturnValue(dwellingPath);
     await firstValueFrom(store.dispatch(new RestoreSession()));
     await harness.navigateByUrl('/');
     await settle();
-    expect(router.url).toBe(roomsPath);
+    expect(router.url).toBe(dwellingPath);
     expect(rpc).toHaveBeenCalledWith('list_dwelling_floors', { dwelling_id: dwelling.id });
     await waitForText('Todavía no hay estancias');
 
     await harness.navigateByUrl('/dwellings');
     await settle();
     const link = harness.routeNativeElement?.querySelector<HTMLAnchorElement>(
-      `a[href="${roomsPath}"]`,
+      `a[href="${dwellingPath}"]`,
     );
-    expect(link?.textContent).toContain('Estancias');
+    expect(link?.getAttribute('aria-label')).toBe('Detalle de Vivienda de prueba');
     link?.click();
     await settle();
-    expect(router.url).toBe(roomsPath);
+    expect(router.url).toBe(dwellingPath);
 
     await waitForText('Todavía no hay estancias');
-    expect(harness.routeNativeElement?.querySelector('app-rooms select')).toBeNull();
+    expect(harness.routeNativeElement?.querySelector('app-rooms .floor-tabs')).toBeNull();
     const dialog = harness.routeNativeElement!.querySelector<HTMLDialogElement>('dialog')!;
     dialog.showModal = () => dialog.setAttribute('open', '');
     dialog.close = () => dialog.removeAttribute('open');
@@ -199,19 +460,43 @@ describe('Hestia navigation', () => {
     await waitForText('Cocina');
     expect(rooms).toEqual([{ id: 'room-id', name: 'Cocina' }]);
 
-    await clickButton('Renombrar');
-    await setName('Comedor');
-    await clickButton('Guardar', dialog);
-    await waitForText('Comedor');
+    const roomLink = harness.routeNativeElement?.querySelector<HTMLAnchorElement>(
+      `a[href="${roomPath}"]`,
+    );
+    expect(roomLink?.getAttribute('aria-label')).toBe('Detalle de Cocina');
+    expect(roomLink?.closest('.record')?.querySelector('.room-edit, .room-delete')).toBeNull();
+    roomLink?.click();
+    await settle();
+    expect(router.url).toBe(roomPath);
+    await waitForText('Planta: Main floor');
+    const roomDialog = harness.routeNativeElement!.querySelector<HTMLDialogElement>('dialog')!;
+    roomDialog.showModal = () => roomDialog.setAttribute('open', '');
+    roomDialog.close = () => roomDialog.removeAttribute('open');
+    await clickButton('Editar');
+    expect(roomDialog.querySelector('h2')?.textContent?.trim()).toBe('Editar estancia');
+    expect(roomDialog.querySelector('input')?.value).toBe('Cocina');
+    await setName('Comedor', roomDialog);
+    await clickButton('Guardar', roomDialog);
+    await vi.waitFor(() => {
+      harness.detectChanges();
+      expect(harness.routeNativeElement?.querySelector('app-rooms h1')?.textContent?.trim()).toBe(
+        'Comedor',
+      );
+    });
 
     await clickButton('Borrar');
-    await clickButton('Cancelar', dialog);
+    await clickButton('Cancelar', roomDialog);
     expect(rooms).toHaveLength(1);
+    expect(router.url).toBe(roomPath);
 
     await clickButton('Borrar');
-    await clickButton('Borrar', dialog);
+    await clickButton('Borrar', roomDialog);
     await waitForText('Todavía no hay estancias');
+    expect(router.url).toBe(dwellingPath + '?floor=' + floorId);
     expect(rooms).toHaveLength(0);
+    await harness.navigateByUrl(roomPath);
+    await settle();
+    await waitForText('Esta estancia no está disponible.');
 
     async function waitForText(text: string) {
       await vi.waitFor(() => {
@@ -227,15 +512,16 @@ describe('Hestia navigation', () => {
 
     async function clickButton(label: string, root: ParentNode = harness.routeNativeElement!) {
       const button = Array.from(root.querySelectorAll('button')).find(
-        (candidate) => candidate.textContent?.trim() === label,
+        (candidate) =>
+          candidate.getAttribute('aria-label') === label || candidate.textContent?.trim() === label,
       );
       expect(button).toBeTruthy();
       button?.click();
       await settle();
     }
 
-    async function setName(name: string) {
-      const input = dialog.querySelector<HTMLInputElement>('input')!;
+    async function setName(name: string, activeDialog = dialog) {
+      const input = activeDialog.querySelector<HTMLInputElement>('input')!;
       input.value = name;
       input.dispatchEvent(new Event('input', { bubbles: true }));
       await settle();

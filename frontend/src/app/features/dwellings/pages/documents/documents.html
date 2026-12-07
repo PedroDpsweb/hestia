@@ -1,34 +1,79 @@
-<section class="documents-page">
-  <header>
-    <h1>{{ 'dwellings.documents.title' | transloco }}</h1>
-    <p>{{ 'dwellings.documents.description' | transloco }}</p>
-  </header>
+<nav class="space-breadcrumb" [attr.aria-label]="'dwellings.breadcrumb' | transloco">
+  <ol>
+    <li>
+      <a routerLink="/">{{ 'shell.topbar.home' | transloco }}</a>
+    </li>
+    <li aria-hidden="true">/</li>
+    <li aria-current="page">{{ 'dwellings.documents.title' | transloco }}</li>
+  </ol>
+</nav>
 
-  @if (page().hasError) {
-    <p class="documents-error" role="alert">{{ 'dwellings.errors.generic' | transloco }}</p>
+<header class="page-heading">
+  <h1 class="page-title">{{ 'dwellings.documents.title' | transloco }}</h1>
+  <p>{{ 'dwellings.documents.description' | transloco }}</p>
+</header>
+
+@if (page().hasError) {
+  <p class="space-flow-item documents-error" role="alert">
+    {{ 'dwellings.errors.generic' | transloco }}
+  </p>
+}
+
+@if (page().isLoading) {
+  <p class="space-flow-item" role="status">{{ 'dwellings.documents.loading' | transloco }}</p>
+} @else if (page().documents.length === 0) {
+  @if (!page().hasError) {
+    <p class="space-flow-item">{{ 'dwellings.documents.empty' | transloco }}</p>
   }
-
-  @if (page().isLoading) {
-    <p>{{ 'dwellings.documents.loading' | transloco }}</p>
-  } @else if (page().documents.length === 0) {
-    <p>{{ 'dwellings.documents.empty' | transloco }}</p>
-  } @else {
-    <div class="documents-list">
-      @for (document of page().documents; track document.id) {
-        <article class="document-card">
-          <div>
-            <h2>{{ document.title }}</h2>
-            <p>{{ document.mimeType }}</p>
+} @else {
+  <ul
+    class="record-list documents-list grid gap-3"
+    cdkDropList
+    cdkDropListOrientation="mixed"
+    [cdkDropListDisabled]="!cardOrder.enabled()"
+    (cdkDropListDropped)="cardOrder.drop($event)"
+  >
+    @for (document of cardOrder.ordered(); track document.id) {
+      <li
+        class="record sortable-card"
+        cdkDrag
+        [cdkDragDisabled]="!cardOrder.enabled()"
+        cdkDragPreviewContainer="parent"
+        [cdkDragStartDelay]="{ touch: 160, mouse: 0 }"
+      >
+        <div class="sortable-card-layout">
+          @if (cardOrder.enabled()) {
+            <app-space-order-handle />
+          }
+          <div class="record-sort-content document-card">
+            <app-space-icon class="document-icon" icon="document" />
+            <div class="document-details">
+              <h2 class="font-semibold">{{ document.title }}</h2>
+              <p class="document-format">
+                {{
+                  (document.mimeType === 'application/pdf'
+                    ? 'dwellings.documents.pdf'
+                    : 'dwellings.documents.file'
+                  ) | transloco
+                }}
+              </p>
+            </div>
+            <button
+              mat-stroked-button
+              class="document-download"
+              type="button"
+              [disabled]="page().isDownloading"
+              [attr.aria-label]="
+                'dwellings.documents.downloadNamed' | transloco: { name: document.title }
+              "
+              (click)="downloadDocument(document.id)"
+            >
+              <app-space-icon matButtonIcon icon="download" />
+              {{ 'dwellings.documents.download' | transloco }}
+            </button>
           </div>
-          <button
-            type="button"
-            [disabled]="page().isDownloading"
-            (click)="downloadDocument(document.id)"
-          >
-            {{ 'dwellings.documents.download' | transloco }}
-          </button>
-        </article>
-      }
-    </div>
-  }
-</section>
+        </div>
+      </li>
+    }
+  </ul>
+}

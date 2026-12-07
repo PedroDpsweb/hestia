@@ -1,10 +1,10 @@
 :root {
   --hestia-selector-height: 44px;
   --hestia-selector-radius: 0.5rem;
-  --hestia-mode-paper: light-dark(#f7f2e8, #202b27);
-  --hestia-mode-card: light-dark(#fffbf4, #28352f);
-  --hestia-mode-ink: light-dark(#173a36, #f6eee1);
-  --hestia-mode-edge: light-dark(#d5c8b7, #56675e);
+  --hestia-mode-paper: light-dark(#f8f1e7, #202b27);
+  --hestia-mode-card: light-dark(#fffaf2, #28352f);
+  --hestia-mode-ink: light-dark(#102c23, #f6eee1);
+  --hestia-mode-edge: light-dark(#cebca9, #56675e);
   --hestia-mode-action: light-dark(#155e63, #9bdbd8);
   --hestia-mode-action-ink: light-dark(white, #173a36);
   --hestia-mode-detail: light-dark(#a55843, #de9b83);
@@ -12,6 +12,11 @@
   --hestia-color-error: var(--mat-sys-error);
   --hestia-font-family:
     system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+}
+
+app-shell[data-display-mode='home'] {
+  color-scheme: only light;
+  --hestia-home-nav-paper: #fbf5eb;
 }
 
 app-shell[data-display-mode='supplies'] {

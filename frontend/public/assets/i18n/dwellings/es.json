@@ -1,9 +1,11 @@
 {
+  "breadcrumb": "Ruta de navegación",
   "modes": {
     "suppliesEmpty": "Todavía no hay datos de suministros en esta vista.",
     "automationEmpty": "Todavía no hay dispositivos en esta vista."
   },
   "list": {
+    "detailNamed": "Detalle de {{name}}",
     "title": "Viviendas",
     "add": "Añadir vivienda",
     "loading": "Cargando viviendas…",
@@ -29,6 +31,9 @@
     "confirm": "¿Quieres borrar «{{name}}» y sus documentos adjuntos? Esta acción no se puede deshacer."
   },
   "documents": {
+    "pdf": "PDF",
+    "file": "Archivo",
+    "downloadNamed": "Descargar {{name}}",
     "title": "Documentos",
     "description": "Aquí se conservan los archivos adjuntos a tu vivienda.",
     "loading": "Cargando documentos…",
@@ -41,14 +46,20 @@
     "generic": "No se pudo completar la operación. Inténtalo de nuevo."
   },
   "rooms": {
+    "dwellingUnavailable": "Vivienda no disponible",
+    "detailUnavailable": "Esta estancia no está disponible.",
+    "manageFloors": "Gestionar plantas",
+    "floorsTitle": "Plantas",
+    "loadingFloors": "Cargando plantas…",
+    "loadFloorsError": "No se pudieron cargar las plantas.",
     "title": "Estancias",
-    "linkNamed": "Estancias de {{name}}",
     "back": "Volver a viviendas",
     "add": "Añadir estancia",
     "loading": "Cargando estancias…",
     "empty": "Todavía no hay estancias.",
-    "rename": "Renombrar",
-    "renameNamed": "Renombrar {{name}}",
+    "edit": "Editar",
+    "editNamed": "Editar {{name}}",
+    "editTitle": "Editar estancia",
     "deleteTitle": "Borrar estancia",
     "confirm": "¿Quieres borrar «{{name}}»? Esta acción no se puede deshacer.",
     "unavailable": "Esta vivienda no está disponible.",
@@ -56,8 +67,9 @@
     "writeError": "No se pudo guardar el cambio. Inténtalo de nuevo.",
     "invalidHierarchy": "Esta vivienda tiene espacios fuera de sus plantas.",
     "floor": "Planta",
-    "chooseFloor": "Selecciona una planta",
     "addFloor": "Añadir planta",
+    "renameFloorNamed": "Renombrar {{name}}",
+    "deleteFloorNamed": "Borrar {{name}}",
     "renameFloor": "Renombrar planta",
     "deleteFloor": "Borrar planta",
     "confirmFloor": "¿Quieres borrar «{{name}}»? Estancias que se borrarán: {{count}}. Esta acción no se puede deshacer.",

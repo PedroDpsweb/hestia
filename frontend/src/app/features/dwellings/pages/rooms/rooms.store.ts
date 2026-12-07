@@ -16,7 +16,11 @@ export class RoomsStore {
     const version = previous.version + 1;
     const retainedFloors =
       previous.dwellingId === dwellingId
-        ? { floors: previous.floors, dwellingName: previous.dwellingName }
+        ? {
+            floors: previous.floors,
+            dwellingName: previous.dwellingName,
+            cadastralReference: previous.cadastralReference,
+          }
         : {};
     context.setState({
       ...INITIAL_ROOMS_STATE,

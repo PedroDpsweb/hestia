@@ -2,7 +2,13 @@
   display: block;
   max-inline-size: 48rem;
   margin-inline: auto;
+  color: var(--hestia-mode-ink);
   overflow-wrap: anywhere;
+}
+
+.home-title {
+  margin: 0;
+  font: normal clamp(2rem, 7vw, 3.5rem) / 1.08 var(--hestia-mode-heading-font);
 }
 
 .home-error {

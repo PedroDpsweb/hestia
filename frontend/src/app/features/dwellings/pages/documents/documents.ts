@@ -1,11 +1,26 @@
+import { CdkDrag, CdkDropList } from '@angular/cdk/drag-drop';
 import { Component, inject } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+import { RouterLink } from '@angular/router';
 import { Store } from '@ngxs/store';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { spaceCardOrder } from '../space-card-order';
+import { SpaceOrderHandle } from '../space-order-handle';
+import { SpaceIcon } from '../space-icon';
 import { DocumentsStore, DownloadDwellingDocument, LoadDwellingDocuments } from './documents.store';
 
 @Component({
   selector: 'app-documents',
-  imports: [TranslocoPipe],
+  imports: [
+    CdkDrag,
+    CdkDropList,
+    MatButtonModule,
+    RouterLink,
+    SpaceIcon,
+    SpaceOrderHandle,
+    TranslocoPipe,
+  ],
+  host: { 'data-flat-space-view': '' },
   templateUrl: './documents.html',
   styleUrl: './documents.scss',
 })
@@ -13,6 +28,11 @@ export class Documents {
   private readonly store = inject(Store);
 
   readonly page = this.store.selectSignal(DocumentsStore.page);
+
+  readonly cardOrder = spaceCardOrder(
+    () => this.page().documents,
+    () => 'documents',
+  );
 
   constructor() {
     this.store.dispatch(new LoadDwellingDocuments());

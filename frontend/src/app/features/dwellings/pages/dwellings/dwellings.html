@@ -1,196 +1,110 @@
-<section class="dwellings-panel">
-  <header class="page-heading">
-    <h1 #heading id="dwellings-title" tabindex="-1" class="page-title">
-      {{ 'dwellings.list.title' | transloco }}
-    </h1>
-    <p class="mode-note supplies-note">{{ 'dwellings.modes.suppliesEmpty' | transloco }}</p>
-    <p class="mode-note automation-note">{{ 'dwellings.modes.automationEmpty' | transloco }}</p>
-    <button
-      mat-stroked-button
-      class="add-dwelling"
-      type="button"
-      [disabled]="!hasLoaded() || isLoading()"
-      (click)="openForm(null)"
+<nav class="space-breadcrumb" [attr.aria-label]="'dwellings.breadcrumb' | transloco">
+  <ol>
+    <li>
+      <a routerLink="/">{{ 'shell.topbar.home' | transloco }}</a>
+    </li>
+    <li aria-hidden="true">/</li>
+    <li aria-current="page">{{ 'dwellings.list.title' | transloco }}</li>
+  </ol>
+</nav>
+
+<header class="page-heading">
+  <h1 id="dwellings-title" class="page-title">
+    {{ 'dwellings.list.title' | transloco }}
+  </h1>
+  <p class="mode-note supplies-note">{{ 'dwellings.modes.suppliesEmpty' | transloco }}</p>
+  <p class="mode-note automation-note">{{ 'dwellings.modes.automationEmpty' | transloco }}</p>
+  <button
+    mat-stroked-button
+    class="space-add-button"
+    type="button"
+    [disabled]="!hasLoaded() || isLoading()"
+    (click)="dialogs.openForm(null)"
+  >
+    <svg
+      matButtonIcon
+      aria-hidden="true"
+      focusable="false"
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.75"
+      stroke-linecap="round"
+      stroke-linejoin="round"
     >
-      <svg
-        matButtonIcon
-        aria-hidden="true"
-        focusable="false"
-        width="20"
-        height="20"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="1.75"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-      >
-        <path d="M2 11 9 4l7 7M4 10v10h10V10M8 20v-4h3v4M19 11v6m-3-3h6" />
-      </svg>
-      {{ 'dwellings.list.add' | transloco }}
-    </button>
-  </header>
+      <path d="M2 11 9 4l7 7M4 10v10h10V10M8 20v-4h3v4M19 11v6m-3-3h6" />
+    </svg>
+    {{ 'dwellings.list.add' | transloco }}
+  </button>
+</header>
 
-  <div class="dwellings-scroll" role="region" aria-labelledby="dwellings-title" tabindex="0">
-    @if (isLoading()) {
-      <p role="status" class="my-3">{{ 'dwellings.list.loading' | transloco }}</p>
-    }
-    @if (error(); as message) {
-      <p role="alert" class="error my-3">
-        {{ errorText(message) ? (errorText(message)! | transloco) : message }}
-      </p>
-      @if (!hasLoaded()) {
-        <button mat-button type="button" (click)="load()">
-          {{ 'dwellings.list.retry' | transloco }}
-        </button>
-      }
-    }
-
-    @if (hasLoaded()) {
-      @if (dwellings().length === 0) {
-        <p class="my-3">{{ 'dwellings.list.empty' | transloco }}</p>
-      } @else {
-        <ul class="record-list grid gap-3">
-          @for (dwelling of dwellings(); track dwelling.id) {
-            <li class="record dwelling p-3">
-              <h2 class="font-semibold">{{ dwelling.name }}</h2>
-              @if (dwelling.cadastralReference) {
-                <p class="mt-1">
-                  {{
-                    'dwellings.list.reference'
-                      | transloco: { reference: dwelling.cadastralReference }
-                  }}
-                </p>
-              }
-              <div class="mt-2 flex flex-wrap gap-2">
-                <a
-                  mat-flat-button
-                  [routerLink]="['/dwellings', dwelling.id, 'rooms']"
-                  [attr.aria-label]="
-                    'dwellings.rooms.linkNamed' | transloco: { name: dwelling.name }
-                  "
-                >
-                  {{ 'dwellings.rooms.title' | transloco }}
-                </a>
-                <button
-                  mat-button
-                  type="button"
-                  [disabled]="isLoading()"
-                  (click)="openForm(dwelling)"
-                  [attr.aria-label]="
-                    'dwellings.list.editNamed' | transloco: { name: dwelling.name }
-                  "
-                >
-                  {{ 'dwellings.list.edit' | transloco }}
-                </button>
-                <button
-                  mat-button
-                  type="button"
-                  [disabled]="isLoading()"
-                  (click)="openDelete(dwelling)"
-                  [attr.aria-label]="
-                    'dwellings.list.deleteNamed' | transloco: { name: dwelling.name }
-                  "
-                >
-                  {{ 'dwellings.list.delete' | transloco }}
-                </button>
-              </div>
-            </li>
-          }
-        </ul>
-      }
-    }
-  </div>
-</section>
-
-<dialog
-  #formDialog
-  aria-labelledby="dwelling-form-title"
-  (cancel)="preventCancelWhileLoading($event)"
->
-  <h2 id="dwelling-form-title" class="text-lg font-semibold">
-    {{ (editing() ? 'dwellings.list.edit' : 'dwellings.list.add') | transloco }}
-  </h2>
-  <form [formGroup]="form" (ngSubmit)="save()" class="mt-4 grid gap-3" novalidate>
-    <label class="grid gap-1">
-      {{ 'dwellings.form.name' | transloco }}
-      <input
-        formControlName="name"
-        required
-        autofocus
-        [attr.aria-invalid]="form.controls.name.touched && form.controls.name.invalid"
-        [attr.aria-describedby]="
-          form.controls.name.touched && form.controls.name.invalid ? 'dwelling-name-error' : null
-        "
-      />
-    </label>
-    @if (form.controls.name.touched && form.controls.name.invalid) {
-      <p id="dwelling-name-error" class="error" role="alert">
-        {{ 'dwellings.form.nameRequired' | transloco }}
-      </p>
-    }
-    <label class="grid gap-1">
-      {{ 'dwellings.form.reference' | transloco }}
-      <input formControlName="cadastralReference" />
-    </label>
-    @if (!editing()) {
-      <label class="grid gap-1">
-        {{ 'dwellings.form.notaSimple' | transloco }}
-        <input
-          #notaSimpleInput
-          type="file"
-          accept=".pdf,application/pdf"
-          aria-describedby="nota-simple-help"
-          (change)="selectNotaSimple($event)"
-        />
-      </label>
-      <p id="nota-simple-help">{{ 'dwellings.form.notaSimpleHelp' | transloco }}</p>
-    }
-    @if (formDialog.open && error(); as message) {
-      <p role="alert" class="error">
-        {{ errorText(message) ? (errorText(message)! | transloco) : message }}
-      </p>
-    }
-    <div class="flex flex-wrap gap-2">
-      <button mat-button type="button" [disabled]="isLoading()" (click)="formDialog.close()">
-        {{ 'dwellings.form.cancel' | transloco }}
-      </button>
-      <button mat-flat-button type="submit" [disabled]="isLoading() || !hasLoaded()">
-        {{ 'dwellings.form.save' | transloco }}
-      </button>
-    </div>
-  </form>
-</dialog>
-
-<dialog
-  #deleteDialog
-  aria-labelledby="dwelling-delete-title"
-  aria-describedby="dwelling-delete-text"
-  (cancel)="preventCancelWhileLoading($event)"
->
-  <h2 id="dwelling-delete-title" class="text-lg font-semibold">
-    {{ 'dwellings.delete.title' | transloco }}
-  </h2>
-  <p id="dwelling-delete-text" class="my-3">
-    {{ 'dwellings.delete.confirm' | transloco: { name: deleting()?.name } }}
+@if (isLoading()) {
+  <p role="status" class="space-flow-item my-3">{{ 'dwellings.list.loading' | transloco }}</p>
+}
+@if (error(); as message) {
+  <p role="alert" class="space-flow-item error my-3">
+    {{ dialogs.errorText(message) ? (dialogs.errorText(message)! | transloco) : message }}
   </p>
-  @if (deleteDialog.open && error(); as message) {
-    <p role="alert" class="error">
-      {{ errorText(message) ? (errorText(message)! | transloco) : message }}
-    </p>
+  @if (!hasLoaded()) {
+    <button mat-button class="space-flow-item" type="button" (click)="load()">
+      {{ 'dwellings.list.retry' | transloco }}
+    </button>
   }
-  <div class="flex flex-wrap gap-2">
-    <button
-      mat-button
-      type="button"
-      autofocus
-      [disabled]="isLoading()"
-      (click)="deleteDialog.close()"
+}
+
+@if (hasLoaded()) {
+  @if (dwellings().length === 0) {
+    <p class="space-flow-item my-3">{{ 'dwellings.list.empty' | transloco }}</p>
+  } @else {
+    <ul
+      class="record-list grid gap-3"
+      cdkDropList
+      cdkDropListOrientation="mixed"
+      [cdkDropListDisabled]="!cardOrder.enabled() || isLoading()"
+      (cdkDropListDropped)="cardOrder.drop($event)"
     >
-      {{ 'dwellings.form.cancel' | transloco }}
-    </button>
-    <button mat-flat-button type="button" [disabled]="isLoading()" (click)="delete()">
-      {{ 'dwellings.list.delete' | transloco }}
-    </button>
-  </div>
-</dialog>
+      @for (dwelling of cardOrder.ordered(); track dwelling.id) {
+        <li
+          class="record dwelling sortable-card"
+          cdkDrag
+          [cdkDragDisabled]="!cardOrder.enabled() || isLoading()"
+          cdkDragPreviewContainer="parent"
+          [cdkDragStartDelay]="{ touch: 160, mouse: 0 }"
+        >
+          <div class="sortable-card-layout">
+            @if (cardOrder.enabled() && !isLoading()) {
+              <app-space-order-handle />
+            }
+            <div class="record-sort-content space-card-navigation">
+              <div class="space-card-summary">
+                <h2 class="font-semibold">{{ dwelling.name }}</h2>
+                @if (dwelling.cadastralReference) {
+                  <p class="mt-1">
+                    {{
+                      'dwellings.list.reference'
+                        | transloco: { reference: dwelling.cadastralReference }
+                    }}
+                  </p>
+                }
+              </div>
+              <a
+                mat-flat-button
+                class="space-detail-action"
+                [routerLink]="['/dwellings', dwelling.id]"
+                [attr.aria-label]="
+                  'dwellings.list.detailNamed' | transloco: { name: dwelling.name }
+                "
+              >
+                <app-space-icon icon="chevronRight" />
+              </a>
+            </div>
+          </div>
+        </li>
+      }
+    </ul>
+  }
+}
+
+<app-dwelling-dialogs #dialogs />

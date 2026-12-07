@@ -1,4 +1,46 @@
 @use '../home-appearance';
+@use '../space-panel';
+
+:host {
+  flex-direction: column;
+}
+
+.room {
+  box-shadow: 0 0.25rem 0.625rem color-mix(in srgb, var(--hestia-mode-ink) 12%, transparent);
+}
+
+.room h3 {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+.room-actions {
+  flex: none;
+  justify-content: flex-end;
+  max-inline-size: 100%;
+  margin-inline-start: auto;
+}
+
+.rooms-section-title {
+  margin-block-start: 1rem;
+  font: normal clamp(1.25rem, 4vw, 2rem) / 1.15 var(--hestia-mode-heading-font);
+}
+
+.space-add-button .space-add-icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.25rem;
+  margin: 0;
+}
+
+.floor-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  padding: 0.75rem;
+}
 
 dialog {
   overflow-wrap: anywhere;
@@ -35,30 +77,40 @@ input {
   display: none;
 }
 
-.floor-select {
-  position: relative;
-  color: var(--hestia-mode-ink);
-}
-
-.floor-select select {
+.floor-tabs {
+  box-sizing: border-box;
+  display: flex;
+  gap: 0.375rem;
   inline-size: 100%;
-  min-block-size: var(--hestia-selector-height);
-  appearance: none;
-  border: 1px solid var(--mat-sys-outline);
-  border-radius: var(--hestia-selector-radius);
-  padding-block: 0.375rem;
-  padding-inline: 0.625rem 2rem;
+  min-inline-size: 0;
+  padding: 3px 3px 0;
+  overflow-x: auto;
+  border-block-end: 1px solid var(--hestia-mode-edge);
+}
+
+.floor-tab {
+  flex: 0 0 auto;
+  min-block-size: 44px;
+  max-inline-size: min(16rem, 100%);
+  padding: 0.5rem 0.875rem;
+  border: 1px solid var(--hestia-mode-edge);
+  border-block-end: 3px solid transparent;
+  border-start-start-radius: 0.5rem;
+  border-start-end-radius: 0.5rem;
   background: var(--hestia-mode-card);
-  color: inherit;
+  color: var(--hestia-mode-ink);
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  font: var(--mat-sys-label-large);
 }
 
-.floor-select select:disabled {
-  opacity: 0.65;
+.floor-tab[aria-pressed='true'] {
+  border-block-end-color: var(--hestia-mode-action);
+  background: var(--hestia-mode-action);
+  color: var(--hestia-mode-action-ink);
 }
 
-.floor-select .selector-chevron {
-  position: absolute;
-  inset-block-start: calc(50% - 0.3125rem);
-  inset-inline-end: 0.875rem;
-  pointer-events: none;
+.floor-tab:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -5px;
 }

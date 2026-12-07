@@ -1,6 +1,6 @@
 # Glossary
 
-_Date: 2026-12-04_
+_Date: 2026-12-07_
 _Status: requires author review_
 
 El vocabulario de Hestia recoge los términos de negocio en español y sus nombres en el
@@ -13,13 +13,13 @@ permite varias viviendas de un solo propietario, con un árbol de espacios por v
 |---|---|---|---|
 | Espacio | `Space` | table `spaces` | Any place Hestia manages. Spaces form a tree: each space except the root has a parent. |
 | Vivienda | `Dwelling` | `spaces.kind = 'dwelling'` | La raíz de un árbol de espacios del propietario. |
-| Planta | `Floor` | `spaces.kind = 'floor'` | A level of a dwelling. |
+| Planta (nivel interior de la vivienda) | `Floor` | `spaces.kind = 'floor'` | Nivel que agrupa las estancias de una vivienda en v1. No representa una planta física compartida del edificio. |
 | Estancia | `Room` | `spaces.kind = 'room'` | A room of a floor. |
 | Referencia catastral | `cadastralReference` | `spaces.cadastral_reference` | The official cadastral identifier of a dwelling. |
 | Superficie | `areaSquareMeters` | `spaces.area_square_meters` | Surface in square metres. |
 
-A floor hangs from a dwelling and a room from a floor [INFERRED — confirm]; the database only
-enforces that a dwelling is the root and every other space has a parent.
+En v1, la jerarquía es Vivienda → Nivel interior → Estancia. Una vivienda se puede
+gestionar sin dar de alta el edificio. La interfaz llama «Plantas» a esos niveles.
 
 ## The floor plan
 
@@ -73,7 +73,8 @@ Amounts are in euros unless an expense says otherwise [INFERRED — confirm].
 
 | Spanish term | Code identifier | Meaning |
 |---|---|---|
-| Edificio | `Building` | A space above dwellings. |
+| Edificio | `Building` | Inmueble que contiene plantas físicas y puede albergar varias viviendas. |
+| Planta física del edificio | Por definir | Nivel del edificio que pueden compartir varias viviendas. Una vivienda puede ocupar varias plantas físicas. |
 | Municipio | `Town` | A space above buildings. |
 | Reforma | `Renovation` | Planned or finished work on a space, with its costs. |
 | Acceso compartido | `Membership` | Another person's access to a space the owner shares. |
