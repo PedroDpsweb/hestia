@@ -1,6 +1,6 @@
-@use '../home-appearance';
+@use '../../../../../shared/space-cards/home-appearance';
 
-@use '../space-panel';
+@use '../../../../../shared/space-cards/space-panel';
 
 .error {
   color: var(--hestia-color-error);

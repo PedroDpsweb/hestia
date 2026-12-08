@@ -1,5 +1,8 @@
 {
-  "navigation": { "properties": "Properties", "addProperty": "Add property" },
+  "navigation": {
+    "properties": "Properties",
+    "addProperty": "Add property"
+  },
   "status": {
     "loading": "Loading Economy…",
     "retry": "Retry",
@@ -17,7 +20,12 @@
     "title": "Expenses",
     "name": "Expense name",
     "add": "Add expense",
-    "empty": "There are no expenses yet."
+    "empty": "There are no expenses yet.",
+    "detailNamed": "Open expense {{name}}",
+    "edit": "Edit expense",
+    "delete": "Delete expense",
+    "confirmDelete": "Delete “{{name}}”?",
+    "hasInvoices": "This expense has invoices and cannot be deleted."
   },
   "invoice": {
     "title": "Invoices",

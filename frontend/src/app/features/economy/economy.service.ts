@@ -66,6 +66,28 @@ export class EconomyService {
     return data;
   }
 
+  async renameGroup(id: string, name: string): Promise<ExpenseGroup> {
+    const { data, error } = await this.client
+      .from('expense_groups')
+      .update({ name })
+      .eq('id', id)
+      .select('id,dwelling_id,name')
+      .single();
+    if (error) throw error;
+    return data;
+  }
+
+  async deleteGroup(id: string): Promise<void> {
+    const { error } = await this.client
+      .from('expense_groups')
+      .delete()
+      .eq('id', id)
+      .select('id')
+      .single();
+    if (error?.code === '23503') throw new Error('economy.group.hasInvoices');
+    if (error) throw error;
+  }
+
   async createInvoice(groupId: string, file: File, details: InvoiceDetails): Promise<Invoice> {
     const signature = new TextDecoder().decode(await file.slice(0, 5).arrayBuffer());
     if (signature !== '%PDF-' || file.size > maxPdfBytes) throw new Error('Invalid PDF');

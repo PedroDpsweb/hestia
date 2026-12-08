@@ -12,6 +12,19 @@ export class CreateExpenseGroup {
   ) {}
 }
 
+export class RenameExpenseGroup {
+  static readonly type = '[Economy] Rename expense group';
+  constructor(
+    readonly id: string,
+    readonly name: string,
+  ) {}
+}
+
+export class DeleteExpenseGroup {
+  static readonly type = '[Economy] Delete expense group';
+  constructor(readonly id: string) {}
+}
+
 export class SaveInvoice {
   static readonly type = '[Economy] Save invoice';
   constructor(

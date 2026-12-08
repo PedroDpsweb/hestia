@@ -1,23 +1,55 @@
+import { DragDropModule } from '@angular/cdk/drag-drop';
+import { MatButtonModule } from '@angular/material/button';
 import { CurrencyPipe } from '@angular/common';
-import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import {
+  Component,
+  computed,
+  effect,
+  ElementRef,
+  inject,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Actions, Store, ofActionSuccessful } from '@ngxs/store';
-import { CreateExpenseGroup, DownloadInvoice, LoadEconomy, SaveInvoice } from './economy.actions';
-import { Invoice, billedCents } from './economy.model';
+import {
+  CreateExpenseGroup,
+  DeleteExpenseGroup,
+  DownloadInvoice,
+  LoadEconomy,
+  RenameExpenseGroup,
+  SaveInvoice,
+} from './economy.actions';
+import { spaceCardOrder } from '@shared/space-cards/space-card-order';
+import { SpaceIcon } from '@shared/space-cards/space-icon';
+import { SpaceOrderHandle } from '@shared/space-cards/space-order-handle';
+import { ExpenseGroup, Invoice, billedCents } from './economy.model';
 import { EconomyQuery } from './economy.query';
 
 @Component({
   selector: 'app-economy',
-  imports: [CurrencyPipe, ReactiveFormsModule, RouterLink, TranslocoPipe],
+  imports: [
+    CurrencyPipe,
+    DragDropModule,
+    MatButtonModule,
+    ReactiveFormsModule,
+    RouterLink,
+    SpaceIcon,
+    SpaceOrderHandle,
+    TranslocoPipe,
+  ],
   templateUrl: './economy.html',
   styleUrl: './economy.scss',
+  host: { 'data-flat-space-view': '' },
 })
 export class Economy {
   private readonly store = inject(Store);
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly formBuilder = inject(FormBuilder).nonNullable;
   private readonly params = toSignal(this.route.paramMap, { requireSync: true });
   private readonly now = new Date();
@@ -35,6 +67,19 @@ export class Economy {
   );
   readonly groups = computed(() =>
     this.page().groups.filter(({ dwelling_id }) => dwelling_id === this.dwellingId()),
+  );
+  readonly cardOrder = spaceCardOrder(this.groups, () => {
+    const id = this.dwellingId();
+    return id ? 'expense-groups:' + id : null;
+  });
+  readonly groupDialog = viewChild.required<ElementRef<HTMLDialogElement>>('groupDialog');
+  readonly deleteDialog = viewChild.required<ElementRef<HTMLDialogElement>>('deleteDialog');
+  readonly editingGroup = signal<ExpenseGroup | null>(null);
+  readonly deletingGroup = signal<ExpenseGroup | null>(null);
+  readonly hasGroupInvoices = computed(() =>
+    this.page().invoices.some(
+      ({ expense_group_id }) => expense_group_id === this.deletingGroup()?.id,
+    ),
   );
   readonly group = computed(() => this.groups().find(({ id }) => id === this.groupId()));
   readonly invoices = computed(() =>
@@ -105,10 +150,20 @@ export class Economy {
       untracked(() => this.resetInvoice());
     });
     inject(Actions)
-      .pipe(ofActionSuccessful(CreateExpenseGroup, SaveInvoice), takeUntilDestroyed())
+      .pipe(
+        ofActionSuccessful(CreateExpenseGroup, RenameExpenseGroup, DeleteExpenseGroup, SaveInvoice),
+        takeUntilDestroyed(),
+      )
       .subscribe((action) => {
-        if (action instanceof CreateExpenseGroup) this.groupForm.reset();
-        else this.resetInvoice();
+        if (action instanceof SaveInvoice) {
+          this.resetInvoice();
+        } else if (action instanceof DeleteExpenseGroup && this.deletingGroup()?.id === action.id) {
+          this.deleteDialog().nativeElement.close();
+          void this.router.navigate(['/economy/dwellings', this.dwellingId()]);
+        } else if (action instanceof CreateExpenseGroup || action instanceof RenameExpenseGroup) {
+          this.groupDialog().nativeElement.close();
+          this.groupForm.reset();
+        }
       });
   }
 
@@ -116,12 +171,36 @@ export class Economy {
     this.store.dispatch(new LoadEconomy());
   }
 
-  addGroup(): void {
+  openGroupForm(group: ExpenseGroup | null): void {
+    this.editingGroup.set(group);
+    this.groupForm.reset({ name: group?.name ?? '' });
+    this.groupDialog().nativeElement.showModal();
+  }
+
+  saveGroup(): void {
     const dwelling = this.dwelling();
-    if (this.groupForm.invalid || !dwelling) return;
+    if (this.groupForm.invalid || !dwelling || this.page().isSaving) return;
+    const name = this.groupForm.controls.name.value.trim();
+    const group = this.editingGroup();
     this.store.dispatch(
-      new CreateExpenseGroup(dwelling.id, this.groupForm.controls.name.value.trim()),
+      group ? new RenameExpenseGroup(group.id, name) : new CreateExpenseGroup(dwelling.id, name),
     );
+  }
+
+  openDeleteGroup(group: ExpenseGroup): void {
+    this.deletingGroup.set(group);
+    this.deleteDialog().nativeElement.showModal();
+  }
+
+  deleteGroup(): void {
+    const group = this.deletingGroup();
+    if (group && !this.hasGroupInvoices() && !this.page().isSaving) {
+      this.store.dispatch(new DeleteExpenseGroup(group.id));
+    }
+  }
+
+  preventDialogCancel(event: Event): void {
+    if (this.page().isSaving) event.preventDefault();
   }
 
   pickFile(event: Event): void {

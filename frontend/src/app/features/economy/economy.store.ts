@@ -1,6 +1,13 @@
 import { Injectable, inject } from '@angular/core';
 import { Action, State, StateContext } from '@ngxs/store';
-import { CreateExpenseGroup, DownloadInvoice, LoadEconomy, SaveInvoice } from './economy.actions';
+import {
+  CreateExpenseGroup,
+  DeleteExpenseGroup,
+  DownloadInvoice,
+  LoadEconomy,
+  RenameExpenseGroup,
+  SaveInvoice,
+} from './economy.actions';
 import { EconomyService } from './economy.service';
 import { EconomyState, initialEconomyState } from './economy.state';
 
@@ -24,6 +31,27 @@ export class EconomyStore {
     await this.save(context, async () => {
       const group = await this.service.createGroup(action.dwellingId, action.name);
       context.patchState({ groups: [...context.getState().groups, group] });
+    });
+  }
+
+  @Action(RenameExpenseGroup)
+  async renameGroup(context: StateContext<EconomyState>, action: RenameExpenseGroup) {
+    await this.save(context, async () => {
+      const updated = await this.service.renameGroup(action.id, action.name);
+      const groups = context
+        .getState()
+        .groups.map((group) => (group.id === updated.id ? updated : group));
+      context.patchState({ groups });
+    });
+  }
+
+  @Action(DeleteExpenseGroup)
+  async deleteGroup(context: StateContext<EconomyState>, action: DeleteExpenseGroup) {
+    await this.save(context, async () => {
+      await this.service.deleteGroup(action.id);
+      context.patchState({
+        groups: context.getState().groups.filter(({ id }) => id !== action.id),
+      });
     });
   }
 

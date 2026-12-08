@@ -9,6 +9,10 @@ _Status: requires author review_
 - La ficha de vivienda en Economía lista sus gastos. El propietario les pone un
   nombre libre y cada gasto reúne las facturas históricas en una única lista. Cuando
   la base confirma el alta, el gasto aparece en la ficha sin recargar la página.
+- Las tarjetas de gastos reutilizan el patrón de Viviendas, con asa de arrastre y
+  chevrón. El orden se conserva en el navegador por cuenta y vivienda. En la ficha
+  se puede renombrar el gasto o confirmar el borrado. Un gasto con facturas se
+  conserva. Tras borrar un gasto vacío se vuelve a la lista de la vivienda.
 - Se puede archivar un PDF de hasta 10 MiB con los datos opcionales en blanco y
   completar después proveedor, fecha de emisión, período e importe en euros.
   El PDF original se descarga desde el historial con un enlace firmado.

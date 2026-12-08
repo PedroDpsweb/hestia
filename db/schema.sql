@@ -166,6 +166,8 @@ begin
 end
 $$;
 
+grant update (name), delete on public.expense_groups to authenticated;
+
 grant update (provider, issued_on, period_start, period_end, amount_cents)
   on public.invoices to authenticated;
 

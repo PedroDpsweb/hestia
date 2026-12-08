@@ -202,5 +202,6 @@ La ficha inicial muestra el nombre y la planta, sin ilustración. La ampliación
 ## Economía
 
 Inicio muestra el total facturado y el desglose por vivienda. La ficha de vivienda muestra
-sus gastos y cada gasto abre su historial de facturas. Véase el
+sus gastos con las mismas tarjetas ordenables que Viviendas. El chevrón abre la
+ficha del gasto, con el historial y las acciones Editar y Borrar. Véase el
 [contrato de Economía](features/economy.md).

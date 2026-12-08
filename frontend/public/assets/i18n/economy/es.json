@@ -1,5 +1,8 @@
 {
-  "navigation": { "properties": "Viviendas", "addProperty": "Añadir vivienda" },
+  "navigation": {
+    "properties": "Viviendas",
+    "addProperty": "Añadir vivienda"
+  },
   "status": {
     "loading": "Cargando Economía…",
     "retry": "Reintentar",
@@ -17,7 +20,12 @@
     "title": "Gastos",
     "name": "Nombre del gasto",
     "add": "Añadir gasto",
-    "empty": "Todavía no hay gastos."
+    "empty": "Todavía no hay gastos.",
+    "detailNamed": "Abrir gasto {{name}}",
+    "edit": "Editar gasto",
+    "delete": "Borrar gasto",
+    "confirmDelete": "¿Borrar «{{name}}»?",
+    "hasInvoices": "Este gasto tiene facturas y no se puede borrar."
   },
   "invoice": {
     "title": "Facturas",

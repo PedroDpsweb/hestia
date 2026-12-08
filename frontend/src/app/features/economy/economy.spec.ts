@@ -2,11 +2,22 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { TranslocoTestingModule } from '@jsverse/transloco';
-import { provideStore } from '@ngxs/store';
+import { provideStore, Store } from '@ngxs/store';
+import { AuthService } from '@kernel/auth/services/auth.service';
+import { UserChanged } from '@kernel/auth/store/auth.actions';
+import { AuthStore } from '@kernel/auth/store/auth.store';
+import { aSignedInUser } from '@test/builders/signed-in-user.builder';
 import { Economy } from './economy';
 import { Invoice } from './economy.model';
 import { EconomyService } from './economy.service';
 import { EconomyStore } from './economy.store';
+
+function enableDialogs(view: HTMLElement) {
+  for (const dialog of view.querySelectorAll<HTMLDialogElement>('dialog')) {
+    dialog.showModal = () => dialog.setAttribute('open', '');
+    dialog.close = () => dialog.removeAttribute('open');
+  }
+}
 
 describe('Economy', () => {
   const home = { id: 'house', name: 'Casa' };
@@ -27,6 +38,8 @@ describe('Economy', () => {
   const service = {
     load: vi.fn(),
     createGroup: vi.fn(),
+    renameGroup: vi.fn(),
+    deleteGroup: vi.fn(),
     createInvoice: vi.fn(),
     updateInvoice: vi.fn(),
     download: vi.fn(),
@@ -63,7 +76,8 @@ describe('Economy', () => {
     TestBed.configureTestingModule({
       imports: [TranslocoTestingModule.forRoot({ langs: { en: {} } })],
       providers: [
-        provideStore([EconomyStore]),
+        provideStore([AuthStore, EconomyStore]),
+        { provide: AuthService, useValue: {} },
         { provide: EconomyService, useValue: service },
         provideRouter([
           { path: 'economy', pathMatch: 'full', children: [{ path: '', component: Economy }] },
@@ -72,6 +86,7 @@ describe('Economy', () => {
         ]),
       ],
     });
+    TestBed.inject(Store).dispatch(new UserChanged(aSignedInUser()));
   });
 
   it('adds a custom expense to the visible list after submitting the form', async () => {
@@ -83,23 +98,73 @@ describe('Economy', () => {
     const harness = await RouterTestingHarness.create();
     await harness.navigateByUrl('/economy/dwellings/house', Economy);
     const view = harness.routeNativeElement!;
-    const input = view.querySelector<HTMLInputElement>('form input')!;
+    enableDialogs(view);
+    view.querySelector<HTMLButtonElement>('.space-add-button')!.click();
+    harness.detectChanges();
+    const dialog = view.querySelector<HTMLDialogElement>(
+      'dialog[aria-labelledby="economy-group-title"]',
+    )!;
+    const input = dialog.querySelector<HTMLInputElement>('form input')!;
     input.value = ' Seguro de casa ';
     input.dispatchEvent(new Event('input'));
     harness.detectChanges();
 
     const submit = new Event('submit', { bubbles: true, cancelable: true });
-    view.querySelector('form')!.dispatchEvent(submit);
+    dialog.querySelector('form')!.dispatchEvent(submit);
     await harness.fixture.whenStable();
     harness.detectChanges();
 
     expect(service.createGroup).toHaveBeenCalledWith(home.id, 'Seguro de casa');
     expect(submit.defaultPrevented).toBe(true);
     expect(input.value).toBe('');
-    expect(view.querySelector('a[href$="/expenses/home-insurance"]')?.textContent?.trim()).toBe(
-      'Seguro de casa',
-    );
+    expect(dialog.open).toBe(false);
+    const card = view.querySelector('a[href$="/expenses/home-insurance"]')?.closest('.record');
+    expect(card?.querySelector('h2')?.textContent?.trim()).toBe('Seguro de casa');
     expect(service.load).toHaveBeenCalledTimes(1);
+  });
+
+  it('renames an expense and requires confirmation to delete an empty one', async () => {
+    service.renameGroup.mockResolvedValue({ ...parkingFee, name: 'Cuota del garaje' });
+    service.deleteGroup.mockResolvedValue(undefined);
+    const harness = await RouterTestingHarness.create();
+    const page = await harness.navigateByUrl(
+      '/economy/dwellings/garage/expenses/parking-fee',
+      Economy,
+    );
+
+    enableDialogs(harness.routeNativeElement!);
+    page.openGroupForm(parkingFee);
+    expect(page.groupForm.controls.name.value).toBe('Comunidad');
+    page.groupForm.controls.name.setValue('Cuota del garaje');
+    page.saveGroup();
+    await harness.fixture.whenStable();
+    expect(page.group()?.name).toBe('Cuota del garaje');
+
+    page.openDeleteGroup(page.group()!);
+    page.deleteGroup();
+    expect(service.deleteGroup).not.toHaveBeenCalled();
+    page.deleteDialog().nativeElement.close();
+
+    invoices = invoices.filter((invoice) => invoice.expense_group_id !== parkingFee.id);
+    service.load.mockImplementation(async () => ({
+      dwellings: [home, garage],
+      groups: [electricity, parkingFee],
+      invoices,
+    }));
+    page.reload();
+    await harness.fixture.whenStable();
+    page.openDeleteGroup(page.group()!);
+    expect(service.deleteGroup).not.toHaveBeenCalled();
+
+    service.load.mockImplementation(async () => ({
+      dwellings: [home, garage],
+      groups: [electricity],
+      invoices,
+    }));
+    page.deleteGroup();
+    await harness.fixture.whenStable();
+    expect(service.deleteGroup).toHaveBeenCalledWith(parkingFee.id);
+    expect(harness.routeNativeElement?.querySelector('h1')?.textContent?.trim()).toBe('Parking');
   });
 
   it('archives a PDF, completes its details later and totals both properties by issue date', async () => {

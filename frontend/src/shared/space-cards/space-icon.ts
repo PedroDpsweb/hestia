@@ -2,6 +2,7 @@ import { Component, input } from '@angular/core';
 
 const icons = {
   chevronRight: 'm9 6 6 6-6 6',
+  addExpense: 'M5 3h10v16H5zM8 7h4m-4 4h4m-4 4h3m8-3v8m-4-4h8',
   edit: 'm14 7 3 3M5 19l4-.8L20 7.2 16.8 4 5.8 15 5 19Z',
   delete: 'M4 7h16m-14 0 1 13h10l1-13M9 7V4h6v3m-5 4v5m4-5v5',
   door: 'M1 18h12M3 18V2h8v16m-3-7h.1',

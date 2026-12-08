@@ -73,6 +73,29 @@ insert into public.invoices (id, expense_group_id, filename)
 values ('80000000-0000-4000-8000-000000000001',
         '70000000-0000-4000-8000-000000000001', 'electricity.pdf');
 
+insert into public.expense_groups (id, dwelling_id, name)
+values ('70000000-0000-4000-8000-000000000002',
+        '10000000-0000-4000-8000-000000000001', 'Empty expense');
+update public.expense_groups set name = 'Renamed electricity'
+where id = '70000000-0000-4000-8000-000000000001';
+
+delete from public.expense_groups
+where id = '70000000-0000-4000-8000-000000000002';
+
+do $$
+begin
+  if not exists (select 1 from public.expense_groups where name = 'Renamed electricity')
+     or exists (select 1 from public.expense_groups where name = 'Empty expense') then
+    raise exception 'owner A cannot rename or delete an empty expense';
+  end if;
+  begin
+    delete from public.expense_groups where name = 'Renamed electricity';
+    raise exception 'owner A deleted an expense with invoices';
+  exception when foreign_key_violation then null;
+  end;
+end
+$$;
+
 update public.invoices set issued_on = '2026-01-31', amount_cents = 4210
 where id = '80000000-0000-4000-8000-000000000001';
 

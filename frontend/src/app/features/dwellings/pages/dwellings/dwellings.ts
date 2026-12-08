@@ -8,9 +8,9 @@ import { LoadDwellings } from '@app/features/dwellings/internal/store/dwellings.
 import { DwellingsQuery } from '@app/features/dwellings/internal/store/dwellings.query';
 
 import { DwellingDialogs } from './dwelling-dialogs';
-import { SpaceIcon } from '../space-icon';
-import { spaceCardOrder } from '../space-card-order';
-import { SpaceOrderHandle } from '../space-order-handle';
+import { SpaceIcon } from '@shared/space-cards/space-icon';
+import { spaceCardOrder } from '@shared/space-cards/space-card-order';
+import { SpaceOrderHandle } from '@shared/space-cards/space-order-handle';
 
 @Component({
   selector: 'app-dwellings',
