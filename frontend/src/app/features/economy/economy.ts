@@ -140,7 +140,7 @@ export class Economy {
   });
   readonly editing = signal<Invoice | null>(null);
   readonly file = signal<File | null>(null);
-  readonly fileInputVersion = signal(0);
+  private readonly invoiceFile = viewChild<ElementRef<HTMLInputElement>>('invoiceFile');
   readonly formError = signal<string | null>(null);
 
   constructor() {
@@ -223,7 +223,8 @@ export class Economy {
   resetInvoice(): void {
     this.editing.set(null);
     this.file.set(null);
-    this.fileInputVersion.update((version) => version + 1);
+    const input = this.invoiceFile()?.nativeElement;
+    if (input) input.value = '';
     this.formError.set(null);
     this.invoiceForm.reset();
   }

@@ -15,7 +15,9 @@ _Status: requires author review_
   conserva. Tras borrar un gasto vacío se vuelve a la lista de la vivienda.
 - Se puede archivar un PDF de hasta 10 MiB con los datos opcionales en blanco y
   completar después proveedor, fecha de emisión, período e importe en euros.
-  El PDF original se descarga desde el historial con un enlace firmado.
+  «Cargar archivo» abre el selector de PDF y muestra el nombre elegido. En móvil,
+  los campos y las acciones quedan en filas separadas. El PDF original se descarga
+  desde el historial con un enlace firmado.
 - El resumen suma por mes o año natural, según fecha de emisión, para cada vivienda
   y para todas juntas. Las facturas sin importe o sin fecha se conservan en su
   historial y no se incluyen en el total facturado.

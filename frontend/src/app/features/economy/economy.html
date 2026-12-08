@@ -188,21 +188,30 @@
         @if (editing(); as invoice) {
           <p>{{ invoice.filename }}</p>
         }
-        <form [formGroup]="invoiceForm" (ngSubmit)="saveInvoice()">
-          <div class="fields">
-            @if (!editing()) {
-              @for (version of [fileInputVersion()]; track version) {
-                <label
-                  >{{ 'economy.invoice.file' | transloco }}
-                  <input
-                    type="file"
-                    accept=".pdf,application/pdf"
-                    (change)="pickFile($event)"
-                    required
-                  />
-                </label>
-              }
-            }
+        <form class="invoice-form" [formGroup]="invoiceForm" (ngSubmit)="saveInvoice()">
+          @if (!editing()) {
+            <div class="invoice-file">
+              <input
+                #invoiceFile
+                type="file"
+                accept=".pdf,application/pdf"
+                (change)="pickFile($event)"
+                hidden
+              />
+              <button
+                mat-stroked-button
+                type="button"
+                aria-describedby="invoice-file-hint"
+                [disabled]="page().isSaving"
+                (click)="invoiceFile.click()"
+              >
+                {{ 'economy.invoice.chooseFile' | transloco }}
+              </button>
+              <span id="invoice-file-hint">{{ 'economy.invoice.file' | transloco }}</span>
+              <span class="invoice-file-name" aria-live="polite">{{ file()?.name }}</span>
+            </div>
+          }
+          <div class="invoice-fields">
             <label
               >{{ 'economy.invoice.provider' | transloco }}
               <input formControlName="provider" maxlength="120"
@@ -227,7 +236,7 @@
           @if (formError(); as error) {
             <p role="alert">{{ error | transloco }}</p>
           }
-          <div class="fields">
+          <div class="detail-actions invoice-actions">
             <button
               mat-flat-button
               type="submit"

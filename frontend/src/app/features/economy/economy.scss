@@ -83,3 +83,43 @@ a:not(.space-detail-action) {
 .error {
   color: var(--hestia-color-error);
 }
+
+.invoice-form {
+  display: grid;
+  gap: 1rem;
+}
+
+.invoice-file {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+
+.invoice-file-name {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.invoice-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 0.75rem;
+  align-items: end;
+}
+
+.invoice-fields input {
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+
+.invoice-actions {
+  padding-block-start: 0.25rem;
+}
+
+@media (width < 30rem) {
+  .invoice-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -34,6 +34,7 @@
     "downloadNamed": "Descargar {{name}}",
     "edit": "Editar datos",
     "add": "Subir factura",
+    "chooseFile": "Cargar archivo",
     "file": "PDF (hasta 10 MiB)",
     "provider": "Proveedor",
     "issuedOn": "Fecha de emisión",

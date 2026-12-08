@@ -34,6 +34,7 @@
     "downloadNamed": "Download {{name}}",
     "edit": "Edit details",
     "add": "Upload invoice",
+    "chooseFile": "Choose file",
     "file": "PDF (up to 10 MiB)",
     "provider": "Provider",
     "issuedOn": "Issue date",

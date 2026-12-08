@@ -174,7 +174,15 @@ describe('Economy', () => {
       Economy,
     );
     const pdf = new File(['%PDF-test'], 'luz.pdf', { type: 'application/pdf' });
-    page.file.set(pdf);
+    const upload = harness.routeNativeElement!.querySelector<HTMLElement>('.invoice-file')!;
+    const fileInput = upload.querySelector<HTMLInputElement>('input[type="file"]')!;
+    const openPicker = vi.spyOn(fileInput, 'click').mockImplementation(() => {});
+    upload.querySelector<HTMLButtonElement>('button')!.click();
+    expect(openPicker).toHaveBeenCalledOnce();
+    Object.defineProperty(fileInput, 'files', { value: { item: () => pdf } });
+    fileInput.dispatchEvent(new Event('change'));
+    harness.detectChanges();
+    expect(upload.querySelector('.invoice-file-name')?.textContent?.trim()).toBe('luz.pdf');
     page.saveInvoice();
     await harness.fixture.whenStable();
     expect(service.createInvoice).toHaveBeenCalledWith(electricity.id, pdf, {
