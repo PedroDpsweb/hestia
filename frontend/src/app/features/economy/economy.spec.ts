@@ -176,7 +176,7 @@ describe('Economy', () => {
     const pdf = new File(['%PDF-test'], 'luz.pdf', { type: 'application/pdf' });
     const upload = harness.routeNativeElement!.querySelector<HTMLElement>('.invoice-file')!;
     const fileInput = upload.querySelector<HTMLInputElement>('input[type="file"]')!;
-    const openPicker = vi.spyOn(fileInput, 'click').mockImplementation(() => {});
+    const openPicker = vi.spyOn(fileInput, 'click').mockImplementation(() => undefined);
     upload.querySelector<HTMLButtonElement>('button')!.click();
     expect(openPicker).toHaveBeenCalledOnce();
     Object.defineProperty(fileInput, 'files', { value: { item: () => pdf } });
