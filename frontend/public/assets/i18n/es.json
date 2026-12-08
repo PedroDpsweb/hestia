@@ -24,6 +24,7 @@
       "addDwelling": "Añadir vivienda"
     },
     "modes": {
+      "economy": "Economía",
       "home": "Hogar",
       "supplies": "Suministros",
       "automation": "Domótica"

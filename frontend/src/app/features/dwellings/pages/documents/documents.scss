@@ -1,5 +1,5 @@
-@use '../home-appearance';
-@use '../space-panel';
+@use '../../../../../shared/space-cards/home-appearance';
+@use '../../../../../shared/space-cards/space-panel';
 
 .documents-list {
   margin-block-start: 0.75rem;

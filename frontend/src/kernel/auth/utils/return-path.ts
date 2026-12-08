@@ -4,12 +4,19 @@ const dwellingPath = new RegExp(
   'i',
 );
 
+const economyPath = new RegExp(
+  `^/economy(?:/dwellings(?:/${uuid}(?:/expenses/${uuid})?)?)?(?![\\s\\S])`,
+  'i',
+);
+
 export function authReturnPath(path: string | null | undefined): string | null {
   return path &&
     (path === '/dwellings' ||
       path === '/dwellings?add=true' ||
       path === '/documents' ||
-      dwellingPath.test(path))
+      path === '/economy/dwellings?add=true' ||
+      dwellingPath.test(path) ||
+      economyPath.test(path))
     ? path
     : null;
 }

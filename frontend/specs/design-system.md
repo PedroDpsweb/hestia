@@ -1,6 +1,6 @@
 # Hestia — sistema de diseño
 
-_Date: 2026-12-07_
+_Date: 2026-12-08_
 _Status: requires author review_
 
 Esta propuesta es la referencia canónica para los modos de Hestia, una app de gestión
@@ -36,14 +36,20 @@ o iconos además del color, foco visible y acceso por teclado. Los controles ten
 táctiles cómodas y separadas. Las transiciones respetarán la preferencia de movimiento
 reducido. El selector conservará el foco al cambiar de modo.
 
-## Referencia visual de Hogar
+## Referencias visuales por modo
 
-El [boceto original de Hogar y Suministros](https://chatgpt.com/api/library/files/libfile_3d019d8e33808191a8e341a90a359eaa/download)
-es la referencia visual: fondo crema de página, tinta verde oscura, titulares serif,
-tarjetas claras con borde cálido visible y sombra corta, y líneas divisorias finas.
-Hogar conserva la paleta clara aunque el sistema esté en oscuro. Los otros modos
-conservan sus paletas.
-La vista de cocina es conceptual: ni su dibujo ni sus cifras describen una vivienda real.
+Al preparar el contexto para diseñar, implementar o revisar una pantalla, lee la
+ficha del modo y abre su boceto cuando esté disponible. La ficha fija los tokens y
+el comportamiento. El boceto muestra la intención visual con datos de ejemplo.
+
+| Modo | Boceto |
+| --- | --- |
+| Hogar y Suministros | [Boceto original de Cocina en Hogar y Suministros](assets/modes/home-and-supplies.png) |
+| Economía | [Inicio, Viviendas y Casa en azul tinta y ámbar](assets/modes/economy-blue-amber.png) |
+| Domótica | Referencia escrita en la [ficha de Domótica](#domótica--nombre-provisional). |
+
+Guarda las nuevas referencias que formen parte del proyecto en `assets/modes/`,
+relativo a este spec, y añade su enlace a la tabla.
 
 ## Modos propuestos
 
@@ -54,7 +60,9 @@ La vista de cocina es conceptual: ni su dibujo ni sus cifras describen una vivie
 - **Recursos.** Crema `#F8F1E7` en página, marfil `#FFFAF2` en tarjetas, borde cálido
   `#CEBCA9` y verde oscuro `#102C23` para texto,
   petróleo `#155E63` para énfasis y terracota `#A55843` como detalle. Serif reservada
-  para grandes titulares y sans legible para el cuerpo y los controles.
+  para grandes titulares y sans legible para el cuerpo y los controles. Hogar
+  conserva la paleta clara aunque el sistema esté en oscuro. El dibujo de Cocina
+  del boceto es conceptual y sus cifras son de ejemplo.
 - **Ejemplo y criterio.** Al abrir Cocina con el modo predeterminado, sus elementos
   y tareas encabezan el contenido. El título y las superficies dan el tono editorial
   y la lista y sus acciones se leen con facilidad en móvil.
@@ -171,14 +179,16 @@ especificaciones propias.
 
 ## Selector de modo y menú de perfil
 
-- El selector muestra Hogar, Suministros o Domótica, sin recortes en móvil, y su chevrón.
+- El selector muestra Hogar, Economía, Suministros o Domótica, sin recortes en móvil, y su chevrón.
   En la barra de 56 px, el contorno mide 38 px de alto y el área táctil conserva 44 px.
   El menú marca la opción activa, permite navegar con flechas y devuelve el foco al botón.
   El icono de Perfil, etiquetado para lectores de pantalla, conserva el menú de idiomas
   y el cierre de sesión. El avatar personal es una mejora futura.
 - El modo se conserva mientras esté abierto el shell autenticado, también al navegar
-  entre sus pantallas. Una recarga completa o una nueva sesión empieza en Hogar.
-  Cambiar el modo mantiene la URL, la vista activa, la planta y el foco en el selector.
+  entre sus pantallas. Las rutas de Economía restauran el modo al abrir un enlace o
+  recargar. Los otros modos conservan el comportamiento en la misma URL. Cambiar a
+  Economía desde una ficha mantiene la vivienda y abre sus gastos. Inicio muestra el
+  resumen de Economía mientras el modo está activo.
 - Hogar conserva sus tarjetas y su jerarquía. Suministros usa azul pizarra, titular
   monoespaciado y un trazo doble. Domótica usa azul noche, titular sans y acentos cian
   y violeta. La barra y la navegación reflejan la paleta activa. En Viviendas y
@@ -186,7 +196,7 @@ especificaciones propias.
   la capa correspondiente, antes de las acciones existentes, sin representar datos
   ni controles de integraciones pendientes.
 - Revisar la barra y el contenido a 320 y 390 px en los dos idiomas, con preferencia
-  clara y oscura. Verificar los tres modos desde Estancias con una planta seleccionada,
+  clara y oscura. Verificar los modos desde Estancias con una planta seleccionada,
   el nombre accesible de Inicio y el retorno de foco desde el menú de perfil.
 
 
@@ -197,12 +207,39 @@ como la cocina del boceto: líneas finas, colores cálidos y detalles propios de
 No se añaden ilustraciones genéricas a las listas ni se presentan como planos reales.
 La ficha inicial muestra el nombre y la planta, sin ilustración. La ampliación visual se revisará antes de implementarla.
 
-## Open questions
+## Economía
 
-- Al llegar a la fase 3, Contratos y gastos, revisar si Economía encaja mejor como una
-  vista general o como un modo. La preferencia actual es una sola vista con el total y
-  la lista de gastos y contratos de una o todas las viviendas. Los contratos no se
-  sumarían como un gasto adicional. Si el uso principal es recorrer viviendas o estancias
-  y consultar su coste asociado, evaluar si aporta más un modo. Asociar costes a una
-  estancia solo cuando tenga sentido, sin repartir automáticamente gastos globales.
-  Estas ideas quedan abiertas, sin decisión tomada.
+- **Intención.** Registro doméstico con la claridad de un panel de mercado y cifras fáciles de comparar.
+- **Prioridad.** Inicio muestra el total facturado y el desglose por vivienda.
+  Viviendas conserva el listado, el alta y el arrastre al cambiar de modo. La
+  ficha de vivienda muestra sus gastos con las mismas tarjetas ordenables. El
+  chevrón abre el historial de facturas y las acciones Editar y Borrar.
+  Véase el [contrato de Economía](features/economy.md).
+- **Recursos.** Fondo azul frío, texto azul tinta y azul intenso en las acciones.
+  Ámbar para el total facturado y detalles pequeños. Suministros conserva su azul
+  pizarra y su tipografía monoespaciada. Economía usa titulares y controles sans
+  serif y cifras tabulares. Las tarjetas conservan el borde fino y el asa de
+  Viviendas.
+- **Ejemplo y criterio.** Desde Economía, abrir Viviendas, entrar en Casa y abrir
+  un gasto. Fondo, bordes, texto, navegación, chevrón y botones deben conservar
+  sus roles y su paleta. Revisar a 320 y 390 px en claro y oscuro.
+  El borde de los controles y el foco deben contrastar con sus superficies.
+
+| Rol | Claro | Oscuro |
+| --- | --- | --- |
+| Fondo de página y barra | `#EDF2FB` | `#141F35` |
+| Tarjetas, campos y diálogos | `#FBFCFF` | `#202D47` |
+| Texto principal | `#152342` | `#EDF2FF` |
+| Borde de tarjeta | `#A9B7CF` | `#6E80A4` |
+| Borde de control | `#6F81A1` | `#90A4C7` |
+| Acción y foco | `#234A9C` | `#ACC6FF` |
+| Texto sobre acción | `#FFFFFF` | `#142951` |
+| Detalle e importe destacado | `#8A5700` | `#FFD480` |
+| Fondo del total facturado | `#FFF0CC` | `#3F331E` |
+
+### Referencia visual de Economía
+
+![Boceto de Inicio, Viviendas y la ficha de Casa en modo Economía](assets/modes/economy-blue-amber.png)
+
+El boceto usa datos de ejemplo y orienta la paleta, la jerarquía y las tarjetas.
+Los controles y las rutas se rigen por este spec y el contrato de Economía.

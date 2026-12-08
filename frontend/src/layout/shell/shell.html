@@ -1,12 +1,12 @@
 <mat-toolbar class="shell-topbar flex">
   <nav class="shell-navigation" [attr.aria-label]="'shell.navigation.label' | transloco">
-    @for (item of navigationItems; track item.route) {
+    @for (item of navigationItems(); track item.route) {
       <a
         class="shell-navigation-link"
         [routerLink]="item.route"
         routerLinkActive="shell-navigation-link-active"
-        [routerLinkActiveOptions]="item.route === '/dwellings' ? sectionMatch : exactMatch"
-        [ariaCurrentWhenActive]="item.route === '/dwellings' ? 'location' : 'page'"
+        [routerLinkActiveOptions]="item.isSection ? sectionMatch : exactMatch"
+        [ariaCurrentWhenActive]="item.isSection ? 'location' : 'page'"
       >
         <svg
           class="shell-navigation-icon"

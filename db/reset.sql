@@ -7,6 +7,8 @@ begin;
 drop policy if exists documents_bucket_owner_only on storage.objects;
 
 drop table if exists
+  public.invoices,
+  public.expense_groups,
   public.documents,
   public.expenses,
   public.contracts,

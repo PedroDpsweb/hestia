@@ -29,9 +29,9 @@ import { Dwelling } from '../../internal/models/dwelling.model';
 import { LoadDwellings } from '../../internal/store/dwellings.actions';
 import { DwellingsQuery } from '../../internal/store/dwellings.query';
 import { DwellingDialogs } from '../dwellings/dwelling-dialogs';
-import { SpaceIcon } from '../space-icon';
-import { spaceCardOrder } from '../space-card-order';
-import { SpaceOrderHandle } from '../space-order-handle';
+import { SpaceIcon } from '@shared/space-cards/space-icon';
+import { spaceCardOrder } from '@shared/space-cards/space-card-order';
+import { SpaceOrderHandle } from '@shared/space-cards/space-order-handle';
 
 @Component({
   selector: 'app-rooms',

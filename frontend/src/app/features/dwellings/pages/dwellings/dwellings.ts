@@ -8,9 +8,9 @@ import { LoadDwellings } from '@app/features/dwellings/internal/store/dwellings.
 import { DwellingsQuery } from '@app/features/dwellings/internal/store/dwellings.query';
 
 import { DwellingDialogs } from './dwelling-dialogs';
-import { SpaceIcon } from '../space-icon';
-import { spaceCardOrder } from '../space-card-order';
-import { SpaceOrderHandle } from '../space-order-handle';
+import { SpaceIcon } from '@shared/space-cards/space-icon';
+import { spaceCardOrder } from '@shared/space-cards/space-card-order';
+import { SpaceOrderHandle } from '@shared/space-cards/space-order-handle';
 
 @Component({
   selector: 'app-dwellings',
@@ -32,6 +32,10 @@ export class Dwellings implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly dialogs = viewChild.required<DwellingDialogs>('dialogs');
+
+  readonly isEconomy = this.route.snapshot.data['economy'] === true;
+  readonly dwellingBasePath = this.isEconomy ? '/economy/dwellings' : '/dwellings';
+  readonly homePath = this.isEconomy ? '/economy' : '/';
 
   readonly dwellings = this.store.selectSignal(DwellingsQuery.dwellings);
   readonly cardOrder = spaceCardOrder(this.dwellings, () => 'dwellings');

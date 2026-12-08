@@ -65,8 +65,57 @@ values ('60000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-0000000
         '50000000-0000-4000-8000-000000000001', 'utility', 'January electricity', 42.10,
         '2026-01-01', '2026-01-31');
 
+insert into public.expense_groups (id, dwelling_id, name)
+values ('70000000-0000-4000-8000-000000000001',
+        '10000000-0000-4000-8000-000000000001', 'Electricity');
+
+insert into public.invoices (id, expense_group_id, filename)
+values ('80000000-0000-4000-8000-000000000001',
+        '70000000-0000-4000-8000-000000000001', 'electricity.pdf');
+
+insert into public.expense_groups (id, dwelling_id, name)
+values ('70000000-0000-4000-8000-000000000002',
+        '10000000-0000-4000-8000-000000000001', 'Empty expense');
+update public.expense_groups set name = 'Renamed electricity'
+where id = '70000000-0000-4000-8000-000000000001';
+
+delete from public.expense_groups
+where id = '70000000-0000-4000-8000-000000000002';
+
+do $$
+begin
+  if not exists (select 1 from public.expense_groups where name = 'Renamed electricity')
+     or exists (select 1 from public.expense_groups where name = 'Empty expense') then
+    raise exception 'owner A cannot rename or delete an empty expense';
+  end if;
+  begin
+    delete from public.expense_groups where name = 'Renamed electricity';
+    raise exception 'owner A deleted an expense with invoices';
+  exception when foreign_key_violation then null;
+  end;
+end
+$$;
+
+update public.invoices set issued_on = '2026-01-31', amount_cents = 4210
+where id = '80000000-0000-4000-8000-000000000001';
+
+do $$
+begin
+  if not exists (select 1 from public.invoices where amount_cents = 4210) then
+    raise exception 'owner A cannot complete the invoice details';
+  end if;
+  begin
+    delete from public.spaces where id = '10000000-0000-4000-8000-000000000001';
+    raise exception 'owner A deleted a dwelling with invoices';
+  exception when foreign_key_violation then null;
+  end;
+end
+$$;
+
 insert into storage.objects (bucket_id, name)
-values ('documents', '00000000-0000-4000-8000-00000000000a/nota-simple.pdf');
+values
+  ('documents', '00000000-0000-4000-8000-00000000000a/nota-simple.pdf'),
+  ('documents', '00000000-0000-4000-8000-00000000000a/invoices/80000000-0000-4000-8000-000000000001.pdf');
 
 do $$
 begin
@@ -179,6 +228,25 @@ begin
     perform public.ensure_main_floor('10000000-0000-4000-8000-000000000001');
     raise exception 'owner B resolved the floor of owner A';
   exception when sqlstate 'PT404' then null;
+  end;
+
+  if exists (select 1 from public.expense_groups)
+     or exists (select 1 from public.invoices) then
+    raise exception 'owner B sees Economy data of owner A';
+  end if;
+
+  begin
+    insert into public.expense_groups (dwelling_id, name)
+    values ('10000000-0000-4000-8000-000000000001', 'Forged expense');
+    raise exception 'owner B attached an expense to a dwelling of A';
+  exception when foreign_key_violation then null;
+  end;
+
+  begin
+    insert into public.invoices (expense_group_id, filename)
+    values ('70000000-0000-4000-8000-000000000001', 'forged.pdf');
+    raise exception 'owner B attached an invoice to an expense of A';
+  exception when foreign_key_violation then null;
   end;
 
   if exists (select 1 from storage.objects where bucket_id = 'documents') then

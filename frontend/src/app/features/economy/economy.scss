@@ -1,0 +1,134 @@
+@use '../../../shared/space-cards/home-appearance';
+@use '../../../shared/space-cards/space-panel';
+
+.economy > :where(nav, h1, h2, p, form, .fields) {
+  margin-inline: var(--space-page-inset);
+  margin-block-end: 0.875rem;
+}
+
+.economy > h1 {
+  font: var(--mat-sys-headline-large);
+}
+
+.economy > h2 {
+  font: var(--mat-sys-title-large);
+}
+
+.fields,
+.cards li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.75rem;
+}
+
+label {
+  display: grid;
+  gap: 0.25rem;
+  min-inline-size: 0;
+}
+
+input,
+select {
+  min-block-size: 2.75rem;
+  max-inline-size: 100%;
+  border: 1px solid var(--mat-sys-outline);
+  border-radius: 0.5rem;
+  padding-inline: 0.65rem;
+  background: var(--mat-sys-surface);
+  color: var(--mat-sys-on-surface);
+}
+
+a:not(.space-detail-action) {
+  color: var(--hestia-mode-action);
+  text-decoration: underline;
+}
+
+.cards {
+  display: grid;
+  gap: 0.75rem;
+  margin-block-end: 1rem;
+}
+
+.cards li,
+.total {
+  padding: 1rem;
+  overflow-wrap: anywhere;
+}
+
+.cards li {
+  align-items: center;
+  justify-content: space-between;
+}
+
+.total {
+  border: 1px solid var(--hestia-mode-edge);
+  border-radius: 0.75rem;
+  background: var(--hestia-economy-total-paper);
+  font: var(--mat-sys-title-large);
+}
+
+.total strong {
+  color: var(--hestia-mode-detail);
+}
+
+.total strong,
+.cards span {
+  font-variant-numeric: tabular-nums;
+}
+
+.expense-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  inline-size: min(28rem, calc(100% - 2rem));
+  padding: 1rem;
+  border: 1px solid var(--mat-sys-outline);
+  border-radius: 0.75rem;
+  background: var(--mat-sys-surface);
+  color: var(--mat-sys-on-surface);
+}
+
+.error {
+  color: var(--hestia-color-error);
+}
+
+.invoice-form {
+  display: grid;
+  gap: 1rem;
+}
+
+.invoice-file {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+
+.invoice-file-name {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.invoice-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 0.75rem;
+  align-items: end;
+}
+
+.invoice-fields input {
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+
+.invoice-actions {
+  padding-block-start: 0.25rem;
+}
+
+@media (width < 30rem) {
+  .invoice-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

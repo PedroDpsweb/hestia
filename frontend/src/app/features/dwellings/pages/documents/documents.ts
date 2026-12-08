@@ -4,9 +4,9 @@ import { MatButtonModule } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
 import { Store } from '@ngxs/store';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { spaceCardOrder } from '../space-card-order';
-import { SpaceOrderHandle } from '../space-order-handle';
-import { SpaceIcon } from '../space-icon';
+import { spaceCardOrder } from '@shared/space-cards/space-card-order';
+import { SpaceOrderHandle } from '@shared/space-cards/space-order-handle';
+import { SpaceIcon } from '@shared/space-cards/space-icon';
 import { DocumentsStore, DownloadDwellingDocument, LoadDwellingDocuments } from './documents.store';
 
 @Component({

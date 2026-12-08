@@ -1,0 +1,49 @@
+{
+  "navigation": {
+    "properties": "Viviendas",
+    "addProperty": "Añadir vivienda"
+  },
+  "status": {
+    "loading": "Cargando Economía…",
+    "retry": "Reintentar",
+    "unavailable": "Este registro no está disponible."
+  },
+  "summary": {
+    "title": "Economía",
+    "interval": "Período",
+    "month": "Mes",
+    "year": "Año",
+    "total": "Total facturado",
+    "basis": "Incluye facturas con importe y fecha de emisión dentro del período."
+  },
+  "group": {
+    "title": "Gastos",
+    "name": "Nombre del gasto",
+    "add": "Añadir gasto",
+    "empty": "Todavía no hay gastos.",
+    "detailNamed": "Abrir gasto {{name}}",
+    "edit": "Editar gasto",
+    "delete": "Borrar gasto",
+    "confirmDelete": "¿Borrar «{{name}}»?",
+    "hasInvoices": "Este gasto tiene facturas y no se puede borrar."
+  },
+  "invoice": {
+    "title": "Facturas",
+    "empty": "Todavía no hay facturas.",
+    "download": "Descargar PDF",
+    "downloadNamed": "Descargar {{name}}",
+    "edit": "Editar datos",
+    "add": "Subir factura",
+    "chooseFile": "Cargar archivo",
+    "file": "PDF (hasta 10 MiB)",
+    "provider": "Proveedor",
+    "issuedOn": "Fecha de emisión",
+    "periodStart": "Inicio del período",
+    "periodEnd": "Fin del período",
+    "amount": "Importe (€)",
+    "save": "Guardar datos",
+    "cancel": "Cancelar",
+    "fileError": "Selecciona un PDF de hasta 10 MiB.",
+    "periodError": "La fecha final debe ser igual o posterior a la inicial."
+  }
+}

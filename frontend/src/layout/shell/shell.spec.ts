@@ -57,6 +57,7 @@ describe('Shell', () => {
             children: [
               { path: '', pathMatch: 'full', component: RoomsRouteStub },
               { path: 'dwellings', component: RoomsRouteStub },
+              { path: 'economy/dwellings/:id', component: RoomsRouteStub },
               { path: 'documents', component: RoomsRouteStub },
               { path: 'dwellings/:id/rooms', component: RoomsRouteStub },
             ],
@@ -108,6 +109,19 @@ describe('Shell', () => {
     expect(TestBed.inject(Router).url).toBe('/');
     expect(home.getAttribute('aria-current')).toBe('page');
     expect(documents.hasAttribute('aria-current')).toBe(false);
+  });
+
+  it('opens Economy for the same property and returns to its home view', async () => {
+    const harness = await RouterTestingHarness.create('/dwellings/test-home/rooms');
+    const shell = harness.routeDebugElement!.componentInstance as Shell;
+    shell.changeDisplayMode('economy');
+    await harness.fixture.whenStable();
+    expect(TestBed.inject(Router).url).toBe('/economy/dwellings/test-home');
+    expect(shell.navigationItems()[0].route).toBe('/economy');
+    await harness.navigateByUrl('/dwellings/test-home/rooms');
+    expect(shell.displayMode()).toBe('home');
+    await harness.navigateByUrl('/economy/dwellings/test-home');
+    expect(shell.displayMode()).toBe('economy');
   });
 
   it('switches modes in place, keeps focus and floor selection, and resets with a new shell', async () => {

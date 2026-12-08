@@ -1,0 +1,334 @@
+<section class="economy">
+  @if (dwellingId()) {
+    <nav [attr.aria-label]="'economy.navigation.properties' | transloco">
+      <a routerLink="/economy/dwellings">{{ 'economy.navigation.properties' | transloco }}</a>
+      @if (groupId() && dwelling(); as property) {
+        <span aria-hidden="true"> / </span>
+        <a [routerLink]="['/economy/dwellings', property.id]">{{ property.name }}</a>
+      }
+    </nav>
+  }
+
+  @if (page().request === 'loading') {
+    <p role="status">{{ 'economy.status.loading' | transloco }}</p>
+  }
+  @if (page().error; as error) {
+    <p role="alert" class="space-flow-item error">
+      {{ error === 'economy.group.hasInvoices' ? (error | transloco) : error }}
+    </p>
+  }
+  @if (page().request === 'failed') {
+    <button mat-button type="button" (click)="reload()">
+      {{ 'economy.status.retry' | transloco }}
+    </button>
+  }
+
+  @if (page().request === 'ready') {
+    @if (!dwellingId()) {
+      <h1>
+        {{ 'economy.summary.title' | transloco }}
+      </h1>
+      <div class="fields">
+        <label>
+          {{ 'economy.summary.interval' | transloco }}
+          <select [formControl]="interval">
+            <option value="month">{{ 'economy.summary.month' | transloco }}</option>
+            <option value="year">{{ 'economy.summary.year' | transloco }}</option>
+          </select>
+        </label>
+        @if (selectedInterval() === 'month') {
+          <label
+            >{{ 'economy.summary.month' | transloco }} <input type="month" [formControl]="month"
+          /></label>
+        } @else {
+          <label
+            >{{ 'economy.summary.year' | transloco }}
+            <input type="number" min="1900" max="9999" [formControl]="year"
+          /></label>
+        }
+      </div>
+      <p class="total">
+        {{ 'economy.summary.total' | transloco }}
+        <strong>{{ summary().total / 100 | currency: 'EUR' }}</strong>
+      </p>
+      <p>{{ 'economy.summary.basis' | transloco }}</p>
+      <ul class="cards record-list">
+        @for (property of summary().dwellings; track property.id) {
+          <li class="record">
+            <a [routerLink]="['/economy/dwellings', property.id]">{{ property.name }}</a>
+            <span>{{ property.cents / 100 | currency: 'EUR' }}</span>
+          </li>
+        } @empty {
+          <li class="record">
+            <a routerLink="/economy/dwellings" [queryParams]="{ add: true }">{{
+              'economy.navigation.addProperty' | transloco
+            }}</a>
+          </li>
+        }
+      </ul>
+    } @else if (dwelling(); as property) {
+      @if (!groupId()) {
+        <header class="page-heading">
+          <h1 class="page-title">{{ property.name }}</h1>
+          <h2>{{ 'economy.group.title' | transloco }}</h2>
+          <button
+            mat-stroked-button
+            class="space-add-button"
+            type="button"
+            (click)="openGroupForm(null)"
+          >
+            <app-space-icon matButtonIcon icon="addExpense" />
+            {{ 'economy.group.add' | transloco }}
+          </button>
+        </header>
+        @if (groups().length) {
+          <ul
+            class="record-list grid gap-3"
+            cdkDropList
+            cdkDropListOrientation="mixed"
+            [cdkDropListDisabled]="!cardOrder.enabled() || page().isSaving"
+            (cdkDropListDropped)="cardOrder.drop($event)"
+          >
+            @for (expense of cardOrder.ordered(); track expense.id) {
+              <li
+                class="record sortable-card"
+                cdkDrag
+                [cdkDragDisabled]="!cardOrder.enabled() || page().isSaving"
+                cdkDragPreviewContainer="parent"
+                [cdkDragStartDelay]="{ touch: 160, mouse: 0 }"
+              >
+                <div class="sortable-card-layout">
+                  @if (cardOrder.enabled() && !page().isSaving) {
+                    <app-space-order-handle />
+                  }
+                  <div class="record-sort-content space-card-navigation">
+                    <div class="space-card-summary">
+                      <h2 class="font-semibold">{{ expense.name }}</h2>
+                    </div>
+                    <a
+                      mat-flat-button
+                      class="space-detail-action"
+                      [routerLink]="['expenses', expense.id]"
+                      [attr.aria-label]="
+                        'economy.group.detailNamed' | transloco: { name: expense.name }
+                      "
+                    >
+                      <app-space-icon icon="chevronRight" />
+                    </a>
+                  </div>
+                </div>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="space-flow-item">{{ 'economy.group.empty' | transloco }}</p>
+        }
+      } @else if (group(); as expense) {
+        <header class="page-heading">
+          <h1 class="page-title">{{ expense.name }}</h1>
+          <div class="detail-actions">
+            <button mat-stroked-button type="button" (click)="openGroupForm(expense)">
+              <app-space-icon matButtonIcon icon="edit" />
+              {{ 'economy.group.edit' | transloco }}
+            </button>
+            <button mat-button type="button" (click)="openDeleteGroup(expense)">
+              <app-space-icon matButtonIcon icon="delete" />
+              {{ 'economy.group.delete' | transloco }}
+            </button>
+          </div>
+        </header>
+        <h2>{{ 'economy.invoice.title' | transloco }}</h2>
+        <ul class="cards record-list">
+          @for (invoice of invoices(); track invoice.id) {
+            <li class="record">
+              <div>
+                <strong>{{ invoice.filename }}</strong>
+                @if (invoice.provider) {
+                  <div>{{ invoice.provider }}</div>
+                }
+                @if (invoice.issued_on) {
+                  <div>{{ invoice.issued_on }}</div>
+                }
+                @if (invoice.period_start || invoice.period_end) {
+                  <div>{{ invoice.period_start }} – {{ invoice.period_end }}</div>
+                }
+                @if (invoice.amount_cents !== null) {
+                  <div>{{ invoice.amount_cents / 100 | currency: 'EUR' }}</div>
+                }
+              </div>
+              <div class="fields">
+                <button
+                  mat-button
+                  type="button"
+                  [disabled]="page().isSaving"
+                  (click)="download(invoice)"
+                  [attr.aria-label]="
+                    'economy.invoice.downloadNamed' | transloco: { name: invoice.filename }
+                  "
+                >
+                  {{ 'economy.invoice.download' | transloco }}
+                </button>
+                <button
+                  mat-button
+                  type="button"
+                  [disabled]="page().isSaving"
+                  (click)="editInvoice(invoice)"
+                >
+                  {{ 'economy.invoice.edit' | transloco }}
+                </button>
+              </div>
+            </li>
+          } @empty {
+            <li class="record">{{ 'economy.invoice.empty' | transloco }}</li>
+          }
+        </ul>
+        <h2>{{ (editing() ? 'economy.invoice.edit' : 'economy.invoice.add') | transloco }}</h2>
+        @if (editing(); as invoice) {
+          <p>{{ invoice.filename }}</p>
+        }
+        <form class="invoice-form" [formGroup]="invoiceForm" (ngSubmit)="saveInvoice()">
+          @if (!editing()) {
+            <div class="invoice-file">
+              <input
+                #invoiceFile
+                type="file"
+                accept=".pdf,application/pdf"
+                (change)="pickFile($event)"
+                hidden
+              />
+              <button
+                mat-stroked-button
+                type="button"
+                aria-describedby="invoice-file-hint"
+                [disabled]="page().isSaving"
+                (click)="invoiceFile.click()"
+              >
+                {{ 'economy.invoice.chooseFile' | transloco }}
+              </button>
+              <span id="invoice-file-hint">{{ 'economy.invoice.file' | transloco }}</span>
+              <span class="invoice-file-name" aria-live="polite">{{ file()?.name }}</span>
+            </div>
+          }
+          <div class="invoice-fields">
+            <label
+              >{{ 'economy.invoice.provider' | transloco }}
+              <input formControlName="provider" maxlength="120"
+            /></label>
+            <label
+              >{{ 'economy.invoice.issuedOn' | transloco }}
+              <input type="date" formControlName="issuedOn"
+            /></label>
+            <label
+              >{{ 'economy.invoice.periodStart' | transloco }}
+              <input type="date" formControlName="periodStart"
+            /></label>
+            <label
+              >{{ 'economy.invoice.periodEnd' | transloco }}
+              <input type="date" formControlName="periodEnd"
+            /></label>
+            <label
+              >{{ 'economy.invoice.amount' | transloco }}
+              <input type="number" min="0" max="999999999.99" step="0.01" formControlName="amount"
+            /></label>
+          </div>
+          @if (formError(); as error) {
+            <p role="alert">{{ error | transloco }}</p>
+          }
+          <div class="detail-actions invoice-actions">
+            <button
+              mat-flat-button
+              type="submit"
+              [disabled]="page().isSaving || invoiceForm.invalid"
+            >
+              {{ (editing() ? 'economy.invoice.save' : 'economy.invoice.add') | transloco }}
+            </button>
+            @if (editing()) {
+              <button
+                mat-button
+                type="button"
+                [disabled]="page().isSaving"
+                (click)="resetInvoice()"
+              >
+                {{ 'economy.invoice.cancel' | transloco }}
+              </button>
+            }
+          </div>
+        </form>
+      } @else {
+        <p role="status">{{ 'economy.status.unavailable' | transloco }}</p>
+      }
+    } @else {
+      <p role="status">{{ 'economy.status.unavailable' | transloco }}</p>
+    }
+  }
+</section>
+
+<dialog
+  #groupDialog
+  class="expense-dialog"
+  aria-labelledby="economy-group-title"
+  (cancel)="preventDialogCancel($event)"
+>
+  <h2 id="economy-group-title" class="text-lg font-semibold">
+    {{ (editingGroup() ? 'economy.group.edit' : 'economy.group.add') | transloco }}
+  </h2>
+  @if (groupDialog.open && page().error; as error) {
+    <p role="alert" class="error">
+      {{ error === 'economy.group.hasInvoices' ? (error | transloco) : error }}
+    </p>
+  }
+  <form [formGroup]="groupForm" (ngSubmit)="saveGroup()">
+    <label>
+      {{ 'economy.group.name' | transloco }}
+      <input formControlName="name" maxlength="120" required autofocus />
+    </label>
+    <div class="detail-actions mt-4">
+      <button mat-button type="button" [disabled]="page().isSaving" (click)="groupDialog.close()">
+        {{ 'economy.invoice.cancel' | transloco }}
+      </button>
+      <button mat-flat-button type="submit" [disabled]="groupForm.invalid || page().isSaving">
+        {{ 'economy.invoice.save' | transloco }}
+      </button>
+    </div>
+  </form>
+</dialog>
+
+<dialog
+  #deleteDialog
+  class="expense-dialog"
+  aria-labelledby="economy-delete-title"
+  aria-describedby="economy-delete-text"
+  (cancel)="preventDialogCancel($event)"
+>
+  <h2 id="economy-delete-title" class="text-lg font-semibold">
+    {{ 'economy.group.delete' | transloco }}
+  </h2>
+  <p id="economy-delete-text" class="my-3">
+    @if (hasGroupInvoices()) {
+      {{ 'economy.group.hasInvoices' | transloco }}
+    } @else {
+      {{ 'economy.group.confirmDelete' | transloco: { name: deletingGroup()?.name } }}
+    }
+  </p>
+  @if (deleteDialog.open && page().error; as error) {
+    <p role="alert" class="error">
+      {{ error === 'economy.group.hasInvoices' ? (error | transloco) : error }}
+    </p>
+  }
+  <div class="detail-actions">
+    <button
+      mat-button
+      type="button"
+      autofocus
+      [disabled]="page().isSaving"
+      (click)="deleteDialog.close()"
+    >
+      {{ 'economy.invoice.cancel' | transloco }}
+    </button>
+    @if (!hasGroupInvoices()) {
+      <button mat-flat-button type="button" [disabled]="page().isSaving" (click)="deleteGroup()">
+        {{ 'economy.group.delete' | transloco }}
+      </button>
+    }
+  </div>
+</dialog>

@@ -1,6 +1,6 @@
 # Roadmap
 
-_Date: 2026-12-07_
+_Date: 2026-12-08_
 _Status: requires author review_
 
 Hestia turns a home's floor plan into the place where everything about the home lives: what
@@ -14,10 +14,10 @@ Stack: Angular · NGXS · Angular Material · Tailwind · Transloco · Supabase 
 |---|---|---|
 | 0 | Foundations | complete |
 | 1 | Sign-in and spaces | complete |
-| 2 | Floor plan and elements | not started |
-| 3 | Contracts and expenses | not started |
+| 2 | Economy | in review |
+| 3 | Floor plan and elements | not started |
 | 4 | Documents | not started |
-| 5 | Indicators | not started |
+| 5 | Contracts and indicators | not started |
 
 ## Phase 0 — Foundations
 
@@ -41,24 +41,27 @@ Stack: Angular · NGXS · Angular Material · Tailwind · Transloco · Supabase 
 - [x] Manage additional floors
 - [x] Validate dwelling and room detail navigation
 
-## Phase 2 — Floor plan and elements
+## Phase 2 — Economy
 
-- [ ] Upload the nota simple or cadastral record as the plan's source
+- [x] Economy mode with a monthly or annual total invoiced across dwellings
+- [x] Owner-named expense groups per dwelling
+- [x] Upload and download invoice PDFs, with optional editable invoice details
+
+## Phase 3 — Floor plan and elements
+
+- [ ] Attach a plan or sketch to a floor
 - [ ] Place rooms and elements on the plan
 - [ ] Element types: light point (with bulb data), water point, shutoff valve, appliance
-
-## Phase 3 — Contracts and expenses
-
-- [ ] Contracts per space: insurance, electricity, gas, internet, water; renewal dates
-- [ ] Expenses per space and period, optionally under a contract; taxes such as the IBI
 
 ## Phase 4 — Documents
 
 - [ ] Attach files to spaces, elements, contracts and expenses
 - [ ] Preview stored documents safely
 
-## Phase 5 — Indicators
+## Phase 5 — Contracts and indicators
 
+- [ ] Contracts per space: insurance, electricity, gas, internet, water; renewal dates
+- [ ] Expenses per space and period, optionally under a contract; taxes such as the IBI
 - [ ] Cost per space and period, by expense kind
 - [ ] Upcoming contract renewals
 - [ ] Element inventory per room
