@@ -44,7 +44,7 @@ el comportamiento. El boceto muestra la intención visual con datos de ejemplo.
 
 | Modo | Boceto |
 | --- | --- |
-| Hogar y Suministros | [Boceto original en la biblioteca](https://chatgpt.com/api/library/files/libfile_3d019d8e33808191a8e341a90a359eaa/download) |
+| Hogar y Suministros | [Boceto original de Cocina en Hogar y Suministros](assets/modes/home-and-supplies.png) |
 | Economía | [Inicio, Viviendas y Casa en azul tinta y ámbar](assets/modes/economy-blue-amber.png) |
 | Domótica | Referencia escrita en la [ficha de Domótica](#domótica--nombre-provisional). |
 
