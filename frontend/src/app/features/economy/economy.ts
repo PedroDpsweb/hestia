@@ -80,11 +80,9 @@ export class Economy {
     return { dwellings, total: dwellings.reduce((total, dwelling) => total + dwelling.cents, 0) };
   });
 
-  readonly groupName = this.formBuilder.control('', [
-    Validators.required,
-    Validators.maxLength(120),
-    Validators.pattern(/\S/),
-  ]);
+  readonly groupForm = this.formBuilder.group({
+    name: ['', [Validators.required, Validators.maxLength(120), Validators.pattern(/\S/)]],
+  });
   readonly invoiceForm = this.formBuilder.group({
     provider: ['', Validators.maxLength(120)],
     issuedOn: [''],
@@ -109,7 +107,7 @@ export class Economy {
     inject(Actions)
       .pipe(ofActionSuccessful(CreateExpenseGroup, SaveInvoice), takeUntilDestroyed())
       .subscribe((action) => {
-        if (action instanceof CreateExpenseGroup) this.groupName.reset();
+        if (action instanceof CreateExpenseGroup) this.groupForm.reset();
         else this.resetInvoice();
       });
   }
@@ -120,8 +118,10 @@ export class Economy {
 
   addGroup(): void {
     const dwelling = this.dwelling();
-    if (this.groupName.invalid || !dwelling) return;
-    this.store.dispatch(new CreateExpenseGroup(dwelling.id, this.groupName.value.trim()));
+    if (this.groupForm.invalid || !dwelling) return;
+    this.store.dispatch(
+      new CreateExpenseGroup(dwelling.id, this.groupForm.controls.name.value.trim()),
+    );
   }
 
   pickFile(event: Event): void {

@@ -50,7 +50,7 @@ describe('Economy', () => {
       groups: [electricity, parkingFee],
       invoices: [...invoices],
     }));
-    service.createGroup.mockResolvedValue(electricity);
+
     service.createInvoice.mockImplementation(async () => {
       invoices.push(blankInvoice);
       return blankInvoice;
@@ -74,14 +74,32 @@ describe('Economy', () => {
     });
   });
 
-  it('creates a custom group for the selected property', async () => {
+  it('adds a custom expense to the visible list after submitting the form', async () => {
+    service.createGroup.mockResolvedValue({
+      id: 'home-insurance',
+      dwelling_id: home.id,
+      name: 'Seguro de casa',
+    });
     const harness = await RouterTestingHarness.create();
-    const page = await harness.navigateByUrl('/economy/dwellings/house', Economy);
-    page.groupName.setValue(' Luz ');
-    page.addGroup();
+    await harness.navigateByUrl('/economy/dwellings/house', Economy);
+    const view = harness.routeNativeElement!;
+    const input = view.querySelector<HTMLInputElement>('form input')!;
+    input.value = ' Seguro de casa ';
+    input.dispatchEvent(new Event('input'));
+    harness.detectChanges();
+
+    const submit = new Event('submit', { bubbles: true, cancelable: true });
+    view.querySelector('form')!.dispatchEvent(submit);
     await harness.fixture.whenStable();
-    expect(service.createGroup).toHaveBeenCalledWith(home.id, 'Luz');
-    expect(page.groupName.value).toBe('');
+    harness.detectChanges();
+
+    expect(service.createGroup).toHaveBeenCalledWith(home.id, 'Seguro de casa');
+    expect(submit.defaultPrevented).toBe(true);
+    expect(input.value).toBe('');
+    expect(view.querySelector('a[href$="/expenses/home-insurance"]')?.textContent?.trim()).toBe(
+      'Seguro de casa',
+    );
+    expect(service.load).toHaveBeenCalledTimes(1);
   });
 
   it('archives a PDF, completes its details later and totals both properties by issue date', async () => {

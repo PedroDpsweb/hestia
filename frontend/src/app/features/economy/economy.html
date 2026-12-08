@@ -68,12 +68,12 @@
       @if (!groupId()) {
         <h1>{{ property.name }}</h1>
         <h2>{{ 'economy.group.title' | transloco }}</h2>
-        <form class="fields" (ngSubmit)="addGroup()">
+        <form class="fields" [formGroup]="groupForm" (ngSubmit)="addGroup()">
           <label>
             {{ 'economy.group.name' | transloco }}
-            <input [formControl]="groupName" maxlength="120" required />
+            <input formControlName="name" maxlength="120" required />
           </label>
-          <button type="submit" [disabled]="groupName.invalid || page().isSaving">
+          <button type="submit" [disabled]="groupForm.invalid || page().isSaving">
             {{ 'economy.group.add' | transloco }}
           </button>
         </form>
