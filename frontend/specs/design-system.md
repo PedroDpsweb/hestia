@@ -36,14 +36,20 @@ o iconos además del color, foco visible y acceso por teclado. Los controles ten
 táctiles cómodas y separadas. Las transiciones respetarán la preferencia de movimiento
 reducido. El selector conservará el foco al cambiar de modo.
 
-## Referencia visual de Hogar
+## Referencias visuales por modo
 
-El [boceto original de Hogar y Suministros](https://chatgpt.com/api/library/files/libfile_3d019d8e33808191a8e341a90a359eaa/download)
-es la referencia visual: fondo crema de página, tinta verde oscura, titulares serif,
-tarjetas claras con borde cálido visible y sombra corta, y líneas divisorias finas.
-Hogar conserva la paleta clara aunque el sistema esté en oscuro. Los otros modos
-conservan sus paletas.
-La vista de cocina es conceptual: ni su dibujo ni sus cifras describen una vivienda real.
+Al preparar el contexto para diseñar, implementar o revisar una pantalla, lee la
+ficha del modo y abre su boceto cuando esté disponible. La ficha fija los tokens y
+el comportamiento. El boceto muestra la intención visual con datos de ejemplo.
+
+| Modo | Boceto |
+| --- | --- |
+| Hogar y Suministros | [Boceto original en la biblioteca](https://chatgpt.com/api/library/files/libfile_3d019d8e33808191a8e341a90a359eaa/download) |
+| Economía | [Inicio, Viviendas y Casa en azul tinta y ámbar](assets/modes/economy-blue-amber.png) |
+| Domótica | Referencia escrita en la [ficha de Domótica](#domótica--nombre-provisional). |
+
+Guarda las nuevas referencias que formen parte del proyecto en `assets/modes/`,
+relativo a este spec, y añade su enlace a la tabla.
 
 ## Modos propuestos
 
@@ -54,7 +60,9 @@ La vista de cocina es conceptual: ni su dibujo ni sus cifras describen una vivie
 - **Recursos.** Crema `#F8F1E7` en página, marfil `#FFFAF2` en tarjetas, borde cálido
   `#CEBCA9` y verde oscuro `#102C23` para texto,
   petróleo `#155E63` para énfasis y terracota `#A55843` como detalle. Serif reservada
-  para grandes titulares y sans legible para el cuerpo y los controles.
+  para grandes titulares y sans legible para el cuerpo y los controles. Hogar
+  conserva la paleta clara aunque el sistema esté en oscuro. El dibujo de Cocina
+  del boceto es conceptual y sus cifras son de ejemplo.
 - **Ejemplo y criterio.** Al abrir Cocina con el modo predeterminado, sus elementos
   y tareas encabezan el contenido. El título y las superficies dan el tono editorial
   y la lista y sus acciones se leen con facilidad en móvil.
@@ -231,7 +239,7 @@ La ficha inicial muestra el nombre y la planta, sin ilustración. La ampliación
 
 ### Referencia visual de Economía
 
-![Boceto de Inicio, Viviendas y la ficha de Casa en modo Economía](images/economy-blue-amber.png)
+![Boceto de Inicio, Viviendas y la ficha de Casa en modo Economía](assets/modes/economy-blue-amber.png)
 
 El boceto usa datos de ejemplo y orienta la paleta, la jerarquía y las tarjetas.
 Los controles y las rutas se rigen por este spec y el contrato de Economía.
