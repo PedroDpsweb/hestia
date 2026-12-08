@@ -1,0 +1,186 @@
+import { CurrencyPipe } from '@angular/common';
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { Actions, Store, ofActionSuccessful } from '@ngxs/store';
+import { CreateExpenseGroup, DownloadInvoice, LoadEconomy, SaveInvoice } from './economy.actions';
+import { Invoice, billedCents } from './economy.model';
+import { EconomyQuery } from './economy.query';
+
+@Component({
+  selector: 'app-economy',
+  imports: [CurrencyPipe, ReactiveFormsModule, RouterLink, TranslocoPipe],
+  templateUrl: './economy.html',
+  styleUrl: './economy.scss',
+})
+export class Economy {
+  private readonly store = inject(Store);
+  private readonly route = inject(ActivatedRoute);
+  private readonly formBuilder = inject(FormBuilder).nonNullable;
+  private readonly params = toSignal(this.route.paramMap, { requireSync: true });
+  private readonly now = new Date();
+  private readonly localMonth = [
+    this.now.getFullYear(),
+    String(this.now.getMonth() + 1).padStart(2, '0'),
+  ].join('-');
+
+  readonly page = this.store.selectSignal(EconomyQuery.page);
+  readonly isSummary = this.route.snapshot.routeConfig?.path === '';
+  readonly dwellingId = computed(() => this.params().get('dwellingId'));
+  readonly groupId = computed(() => this.params().get('groupId'));
+  readonly dwelling = computed(() =>
+    this.page().dwellings.find(({ id }) => id === this.dwellingId()),
+  );
+  readonly groups = computed(() =>
+    this.page().groups.filter(({ dwelling_id }) => dwelling_id === this.dwellingId()),
+  );
+  readonly group = computed(() => this.groups().find(({ id }) => id === this.groupId()));
+  readonly invoices = computed(() =>
+    this.page()
+      .invoices.filter(({ expense_group_id }) => expense_group_id === this.group()?.id)
+      .sort((left, right) => (right.issued_on ?? '').localeCompare(left.issued_on ?? '')),
+  );
+  readonly month = this.formBuilder.control(this.localMonth, Validators.required);
+  readonly year = this.formBuilder.control(this.now.getFullYear(), [
+    Validators.required,
+    Validators.min(1900),
+    Validators.max(9999),
+  ]);
+  readonly interval = this.formBuilder.control<'month' | 'year'>('month');
+  private readonly selectedMonth = toSignal(this.month.valueChanges, {
+    initialValue: this.month.value,
+  });
+  private readonly selectedYear = toSignal(this.year.valueChanges, {
+    initialValue: this.year.value,
+  });
+  readonly selectedInterval = toSignal(this.interval.valueChanges, {
+    initialValue: this.interval.value,
+  });
+  readonly summary = computed(() => {
+    const period =
+      this.selectedInterval() === 'month' ? this.selectedMonth() : String(this.selectedYear());
+    const validPeriod = /^\d{4}(?:-\d{2})?$/.test(period);
+    const invoicesByDwelling = new Map<string, Invoice[]>();
+    const groupDwellings = new Map(
+      this.page().groups.map((group) => [group.id, group.dwelling_id]),
+    );
+    for (const invoice of this.page().invoices) {
+      const dwellingId = groupDwellings.get(invoice.expense_group_id);
+      if (!dwellingId) continue;
+      const invoices = invoicesByDwelling.get(dwellingId) ?? [];
+      invoices.push(invoice);
+      invoicesByDwelling.set(dwellingId, invoices);
+    }
+    const dwellings = this.page().dwellings.map((dwelling) => ({
+      ...dwelling,
+      cents: validPeriod ? billedCents(invoicesByDwelling.get(dwelling.id) ?? [], period) : 0,
+    }));
+    return { dwellings, total: dwellings.reduce((total, dwelling) => total + dwelling.cents, 0) };
+  });
+
+  readonly groupName = this.formBuilder.control('', [
+    Validators.required,
+    Validators.maxLength(120),
+    Validators.pattern(/\S/),
+  ]);
+  readonly invoiceForm = this.formBuilder.group({
+    provider: ['', Validators.maxLength(120)],
+    issuedOn: [''],
+    periodStart: [''],
+    periodEnd: [''],
+    amount: this.formBuilder.control<number | null>(null, [
+      Validators.min(0),
+      Validators.max(999999999.99),
+    ]),
+  });
+  readonly editing = signal<Invoice | null>(null);
+  readonly file = signal<File | null>(null);
+  readonly fileInputVersion = signal(0);
+  readonly formError = signal<string | null>(null);
+
+  constructor() {
+    this.reload();
+    effect(() => {
+      this.params();
+      untracked(() => this.resetInvoice());
+    });
+    inject(Actions)
+      .pipe(ofActionSuccessful(CreateExpenseGroup, SaveInvoice), takeUntilDestroyed())
+      .subscribe((action) => {
+        if (action instanceof CreateExpenseGroup) this.groupName.reset();
+        else this.resetInvoice();
+      });
+  }
+
+  reload(): void {
+    this.store.dispatch(new LoadEconomy());
+  }
+
+  addGroup(): void {
+    const dwelling = this.dwelling();
+    if (this.groupName.invalid || !dwelling) return;
+    this.store.dispatch(new CreateExpenseGroup(dwelling.id, this.groupName.value.trim()));
+  }
+
+  pickFile(event: Event): void {
+    this.file.set((event.target as HTMLInputElement).files?.item(0) ?? null);
+    this.formError.set(null);
+  }
+
+  editInvoice(invoice: Invoice): void {
+    this.editing.set(invoice);
+    this.formError.set(null);
+    this.invoiceForm.reset({
+      provider: invoice.provider ?? '',
+      issuedOn: invoice.issued_on ?? '',
+      periodStart: invoice.period_start ?? '',
+      periodEnd: invoice.period_end ?? '',
+      amount: invoice.amount_cents === null ? null : invoice.amount_cents / 100,
+    });
+  }
+
+  resetInvoice(): void {
+    this.editing.set(null);
+    this.file.set(null);
+    this.fileInputVersion.update((version) => version + 1);
+    this.formError.set(null);
+    this.invoiceForm.reset();
+  }
+
+  saveInvoice(): void {
+    const group = this.group();
+    const id = this.editing()?.id ?? null;
+    const file = this.file();
+    const { provider, issuedOn, periodStart, periodEnd, amount } = this.invoiceForm.getRawValue();
+    if (!group || this.invoiceForm.invalid) return;
+    if (!id && (!file || file.size > 10 * 1024 * 1024)) {
+      this.formError.set('economy.invoice.fileError');
+      return;
+    }
+    if (periodStart && periodEnd && periodEnd < periodStart) {
+      this.formError.set('economy.invoice.periodError');
+      return;
+    }
+    this.formError.set(null);
+    this.store.dispatch(
+      new SaveInvoice(
+        group.id,
+        {
+          provider: provider.trim() || null,
+          issued_on: issuedOn || null,
+          period_start: periodStart || null,
+          period_end: periodEnd || null,
+          amount_cents: amount === null ? null : Math.round(amount * 100),
+        },
+        file,
+        id,
+      ),
+    );
+  }
+
+  download(invoice: Invoice): void {
+    this.store.dispatch(new DownloadInvoice(invoice));
+  }
+}

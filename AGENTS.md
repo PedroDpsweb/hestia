@@ -1,7 +1,7 @@
 # Hestia
 
 Total home management starting from the property's floor plan: spaces, elements, expenses,
-contracts and documents, with indicators over everything. v1 manages one dwelling for one
+contracts and documents, with indicators over everything. v1 manages multiple dwellings for one
 owner.
 
 Stack: Angular (standalone, zoneless, signals) · NGXS · Angular Material · Tailwind ·

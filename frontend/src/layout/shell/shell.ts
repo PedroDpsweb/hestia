@@ -1,6 +1,9 @@
-import { Component, effect, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { filter } from 'rxjs';
+import { Component, computed, effect, inject, signal } from '@angular/core';
 import {
   IsActiveMatchOptions,
+  NavigationEnd,
   Router,
   RouterLink,
   RouterLinkActive,
@@ -18,7 +21,7 @@ import { Language } from '@kernel/language/models/language.model';
 import { ChangeLanguage } from '@kernel/language/store/language.actions';
 import { LanguageQuery } from '@kernel/language/store/language.query';
 
-const displayModes = ['home', 'supplies', 'automation'] as const;
+const displayModes = ['home', 'economy', 'supplies', 'automation'] as const;
 type DisplayMode = (typeof displayModes)[number];
 
 @Component({
@@ -50,7 +53,7 @@ export class Shell {
     fragment: 'ignored',
   };
   readonly sectionMatch: IsActiveMatchOptions = { ...this.exactMatch, paths: 'subset' };
-  readonly navigationItems = [
+  private readonly baseNavigationItems = [
     {
       route: '/',
       label: 'shell.topbar.home',
@@ -67,12 +70,34 @@ export class Shell {
       iconPath: 'M6 3h8l4 4v14H6zM14 3v5h4M9 12h6m-6 4h6',
     },
   ];
+  readonly navigationItems = computed(() =>
+    this.baseNavigationItems.map((item) => ({
+      ...item,
+      route:
+        this.displayMode() === 'economy' && item.route !== '/documents'
+          ? '/economy' + (item.route === '/' ? '' : item.route)
+          : item.route,
+      isSection: item.route === '/dwellings',
+    })),
+  );
   readonly activeLanguage = this.store.selectSignal(LanguageQuery.activeLanguage);
   readonly user = this.store.selectSignal(AuthQuery.user);
   readonly isAuthLoading = this.store.selectSignal(AuthQuery.isLoading);
   readonly authError = this.store.selectSignal(AuthQuery.error);
 
   constructor() {
+    this.router.events
+      .pipe(
+        filter((event): event is NavigationEnd => event instanceof NavigationEnd),
+        takeUntilDestroyed(),
+      )
+      .subscribe(({ urlAfterRedirects }) => {
+        const mode = this.displayMode();
+        if (/^\/economy(?:[/?#]|$)/.test(urlAfterRedirects)) this.displayMode.set('economy');
+        else if (mode === 'economy' && !urlAfterRedirects.startsWith('/documents')) {
+          this.displayMode.set('home');
+        }
+      });
     effect(() => {
       if (this.user() === null) {
         void this.router.navigateByUrl('/sign-in');
@@ -81,7 +106,26 @@ export class Shell {
   }
 
   changeDisplayMode(mode: DisplayMode): void {
+    const previous = this.displayMode();
     this.displayMode.set(mode);
+    if (previous === mode) return;
+    const url = this.router.url;
+    const dwellingId = url.match(/^(?:\/economy)?\/dwellings\/([^/?#]+)/)?.[1];
+    if (mode === 'economy' && !url.startsWith('/documents')) {
+      const destination = dwellingId
+        ? '/dwellings/' + dwellingId
+        : url.startsWith('/dwellings')
+          ? '/dwellings'
+          : '';
+      void this.router.navigateByUrl('/economy' + destination);
+    } else if (previous === 'economy' && url.startsWith('/economy')) {
+      const destination = dwellingId
+        ? '/dwellings/' + dwellingId
+        : url.startsWith('/economy/dwellings')
+          ? '/dwellings'
+          : '/';
+      void this.router.navigateByUrl(destination);
+    }
   }
 
   changeLanguage(language: Language): void {

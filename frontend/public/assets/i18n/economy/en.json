@@ -1,0 +1,40 @@
+{
+  "navigation": { "properties": "Properties", "addProperty": "Add property" },
+  "status": {
+    "loading": "Loading Economy…",
+    "retry": "Retry",
+    "unavailable": "This record is unavailable."
+  },
+  "summary": {
+    "title": "Economy",
+    "interval": "Period",
+    "month": "Month",
+    "year": "Year",
+    "total": "Total invoiced",
+    "basis": "Includes invoices with an amount and an issue date within the period."
+  },
+  "group": {
+    "title": "Expenses",
+    "name": "Expense name",
+    "add": "Add expense",
+    "empty": "There are no expenses yet."
+  },
+  "invoice": {
+    "title": "Invoices",
+    "empty": "There are no invoices yet.",
+    "download": "Download PDF",
+    "downloadNamed": "Download {{name}}",
+    "edit": "Edit details",
+    "add": "Upload invoice",
+    "file": "PDF (up to 10 MiB)",
+    "provider": "Provider",
+    "issuedOn": "Issue date",
+    "periodStart": "Period start",
+    "periodEnd": "Period end",
+    "amount": "Amount (€)",
+    "save": "Save details",
+    "cancel": "Cancel",
+    "fileError": "Select a PDF of up to 10 MiB.",
+    "periodError": "The end date must be on or after the start date."
+  }
+}

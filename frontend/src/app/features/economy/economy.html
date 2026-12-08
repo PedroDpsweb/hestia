@@ -1,0 +1,191 @@
+<section class="economy">
+  @if (dwellingId()) {
+    <nav [attr.aria-label]="'economy.navigation.properties' | transloco">
+      <a routerLink="/economy/dwellings">{{ 'economy.navigation.properties' | transloco }}</a>
+      @if (groupId() && dwelling(); as property) {
+        <span aria-hidden="true"> / </span>
+        <a [routerLink]="['/economy/dwellings', property.id]">{{ property.name }}</a>
+      }
+    </nav>
+  }
+
+  @if (page().request === 'loading') {
+    <p role="status">{{ 'economy.status.loading' | transloco }}</p>
+  }
+  @if (page().error; as error) {
+    <p role="alert">{{ error }}</p>
+  }
+  @if (page().request === 'failed') {
+    <button type="button" (click)="reload()">{{ 'economy.status.retry' | transloco }}</button>
+  }
+
+  @if (page().request === 'ready') {
+    @if (isSummary || !dwellingId()) {
+      <h1>
+        {{ (isSummary ? 'economy.summary.title' : 'economy.navigation.properties') | transloco }}
+      </h1>
+      @if (isSummary) {
+        <div class="fields">
+          <label>
+            {{ 'economy.summary.interval' | transloco }}
+            <select [formControl]="interval">
+              <option value="month">{{ 'economy.summary.month' | transloco }}</option>
+              <option value="year">{{ 'economy.summary.year' | transloco }}</option>
+            </select>
+          </label>
+          @if (selectedInterval() === 'month') {
+            <label
+              >{{ 'economy.summary.month' | transloco }} <input type="month" [formControl]="month"
+            /></label>
+          } @else {
+            <label
+              >{{ 'economy.summary.year' | transloco }}
+              <input type="number" min="1900" max="9999" [formControl]="year"
+            /></label>
+          }
+        </div>
+        <p class="total">
+          {{ 'economy.summary.total' | transloco }}
+          <strong>{{ summary().total / 100 | currency: 'EUR' }}</strong>
+        </p>
+        <p>{{ 'economy.summary.basis' | transloco }}</p>
+      }
+      <ul class="cards">
+        @for (property of summary().dwellings; track property.id) {
+          <li>
+            <a [routerLink]="['/economy/dwellings', property.id]">{{ property.name }}</a>
+            @if (isSummary) {
+              <span>{{ property.cents / 100 | currency: 'EUR' }}</span>
+            }
+          </li>
+        } @empty {
+          <li>
+            <a routerLink="/dwellings">{{ 'economy.navigation.addProperty' | transloco }}</a>
+          </li>
+        }
+      </ul>
+    } @else if (dwelling(); as property) {
+      @if (!groupId()) {
+        <h1>{{ property.name }}</h1>
+        <h2>{{ 'economy.group.title' | transloco }}</h2>
+        <form class="fields" (ngSubmit)="addGroup()">
+          <label>
+            {{ 'economy.group.name' | transloco }}
+            <input [formControl]="groupName" maxlength="120" required />
+          </label>
+          <button type="submit" [disabled]="groupName.invalid || page().isSaving">
+            {{ 'economy.group.add' | transloco }}
+          </button>
+        </form>
+        <ul class="cards">
+          @for (expense of groups(); track expense.id) {
+            <li>
+              <a [routerLink]="['expenses', expense.id]">{{ expense.name }}</a>
+            </li>
+          } @empty {
+            <li>{{ 'economy.group.empty' | transloco }}</li>
+          }
+        </ul>
+      } @else if (group(); as expense) {
+        <h1>{{ expense.name }}</h1>
+        <h2>{{ 'economy.invoice.title' | transloco }}</h2>
+        <ul class="cards">
+          @for (invoice of invoices(); track invoice.id) {
+            <li>
+              <div>
+                <strong>{{ invoice.filename }}</strong>
+                @if (invoice.provider) {
+                  <div>{{ invoice.provider }}</div>
+                }
+                @if (invoice.issued_on) {
+                  <div>{{ invoice.issued_on }}</div>
+                }
+                @if (invoice.period_start || invoice.period_end) {
+                  <div>{{ invoice.period_start }} – {{ invoice.period_end }}</div>
+                }
+                @if (invoice.amount_cents !== null) {
+                  <div>{{ invoice.amount_cents / 100 | currency: 'EUR' }}</div>
+                }
+              </div>
+              <div class="fields">
+                <button
+                  type="button"
+                  [disabled]="page().isSaving"
+                  (click)="download(invoice)"
+                  [attr.aria-label]="
+                    'economy.invoice.downloadNamed' | transloco: { name: invoice.filename }
+                  "
+                >
+                  {{ 'economy.invoice.download' | transloco }}
+                </button>
+                <button type="button" [disabled]="page().isSaving" (click)="editInvoice(invoice)">
+                  {{ 'economy.invoice.edit' | transloco }}
+                </button>
+              </div>
+            </li>
+          } @empty {
+            <li>{{ 'economy.invoice.empty' | transloco }}</li>
+          }
+        </ul>
+        <h2>{{ (editing() ? 'economy.invoice.edit' : 'economy.invoice.add') | transloco }}</h2>
+        @if (editing(); as invoice) {
+          <p>{{ invoice.filename }}</p>
+        }
+        <form [formGroup]="invoiceForm" (ngSubmit)="saveInvoice()">
+          <div class="fields">
+            @if (!editing()) {
+              @for (version of [fileInputVersion()]; track version) {
+                <label
+                  >{{ 'economy.invoice.file' | transloco }}
+                  <input
+                    type="file"
+                    accept=".pdf,application/pdf"
+                    (change)="pickFile($event)"
+                    required
+                  />
+                </label>
+              }
+            }
+            <label
+              >{{ 'economy.invoice.provider' | transloco }}
+              <input formControlName="provider" maxlength="120"
+            /></label>
+            <label
+              >{{ 'economy.invoice.issuedOn' | transloco }}
+              <input type="date" formControlName="issuedOn"
+            /></label>
+            <label
+              >{{ 'economy.invoice.periodStart' | transloco }}
+              <input type="date" formControlName="periodStart"
+            /></label>
+            <label
+              >{{ 'economy.invoice.periodEnd' | transloco }}
+              <input type="date" formControlName="periodEnd"
+            /></label>
+            <label
+              >{{ 'economy.invoice.amount' | transloco }}
+              <input type="number" min="0" max="999999999.99" step="0.01" formControlName="amount"
+            /></label>
+          </div>
+          @if (formError(); as error) {
+            <p role="alert">{{ error | transloco }}</p>
+          }
+          <div class="fields">
+            <button type="submit" [disabled]="page().isSaving || invoiceForm.invalid">
+              {{ (editing() ? 'economy.invoice.save' : 'economy.invoice.add') | transloco }}
+            </button>
+            @if (editing()) {
+              <button type="button" [disabled]="page().isSaving" (click)="resetInvoice()">
+                {{ 'economy.invoice.cancel' | transloco }}
+              </button>
+            }
+          </div>
+        </form>
+      } @else {
+        <p role="status">{{ 'economy.status.unavailable' | transloco }}</p>
+      }
+    } @else {
+      <p role="status">{{ 'economy.status.unavailable' | transloco }}</p>
+    }
+  }
+</section>

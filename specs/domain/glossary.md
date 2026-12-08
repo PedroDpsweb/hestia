@@ -1,6 +1,6 @@
 # Glossary
 
-_Date: 2026-12-07_
+_Date: 2026-12-08_
 _Status: requires author review_
 
 El vocabulario de Hestia recoge los términos de negocio en español y sus nombres en el
@@ -49,6 +49,8 @@ The source file of a floor plan is a document attached to the plan's space
 
 | Spanish term | Code identifier | Database | Meaning |
 |---|---|---|---|
+| Gasto (Economía) | `ExpenseGroup` | `expense_groups` | Concepto con nombre libre que reúne las facturas históricas de una vivienda. |
+| Factura | `Invoice` | `invoices` | PDF original de un gasto, con proveedor, fecha, período e importe opcionales. |
 | Gasto | `Expense` | table `expenses` | An amount a space costs for a period. May belong to a contract. |
 | Impuesto | `tax` | `expenses.kind = 'tax'` | A tax on the property, such as the IBI (Impuesto sobre Bienes Inmuebles). |
 | Cuota | `fee` | `expenses.kind = 'fee'` | A recurring fee, such as the homeowners' association fee [INFERRED — confirm]. |

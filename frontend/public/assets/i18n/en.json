@@ -24,6 +24,7 @@
       "addDwelling": "Add dwelling"
     },
     "modes": {
+      "economy": "Economy",
       "home": "Home",
       "supplies": "Utilities",
       "automation": "Home automation"

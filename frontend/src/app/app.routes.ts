@@ -26,6 +26,11 @@ export const appRoutes: Routes = [
             (module) => module.dwellingsRoutes,
           ),
       },
+      {
+        path: 'economy',
+        loadChildren: () =>
+          import('@app/features/economy/economy.routes').then((module) => module.economyRoutes),
+      },
       { path: 'dwelling', pathMatch: 'full', redirectTo: 'dwellings' },
       {
         path: 'documents',
