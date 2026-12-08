@@ -68,6 +68,11 @@ a:not(.space-detail-action) {
   font: var(--mat-sys-title-large);
 }
 
+.total strong,
+.cards span {
+  font-variant-numeric: tabular-nums;
+}
+
 .expense-dialog {
   position: fixed;
   inset: 0;

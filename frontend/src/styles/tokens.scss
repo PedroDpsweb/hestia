@@ -19,6 +19,18 @@ app-shell[data-display-mode='home'] {
   --hestia-home-nav-paper: #fbf5eb;
 }
 
+app-shell[data-display-mode='economy'] {
+  --hestia-mode-paper: light-dark(#edf3ec, #1a2821);
+  --hestia-mode-card: light-dark(#fcfefa, #25362c);
+  --hestia-mode-ink: light-dark(#172d25, #edf5ee);
+  --hestia-mode-edge: light-dark(#a9b9ad, #728779);
+  --hestia-mode-action: light-dark(#2c6249, #a4d7b8);
+  --hestia-mode-action-ink: light-dark(#ffffff, #183328);
+  --hestia-mode-detail: light-dark(#587046, #bad1a8);
+  --hestia-mode-heading-font: var(--hestia-font-family);
+  --hestia-mode-control-edge: light-dark(#6f8577, #92a99a);
+}
+
 app-shell[data-display-mode='supplies'] {
   --hestia-mode-paper: light-dark(#e8f0f7, #202f3f);
   --hestia-mode-card: light-dark(#f7fafd, #2a3a4b);

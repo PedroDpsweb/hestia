@@ -201,8 +201,34 @@ La ficha inicial muestra el nombre y la planta, sin ilustración. La ampliación
 
 ## Economía
 
-Inicio muestra el total facturado y el desglose por vivienda. Viviendas conserva
-el listado, el alta y el arrastre al cambiar de modo. La ficha de vivienda muestra
-sus gastos con las mismas tarjetas ordenables que Viviendas. El chevrón abre la
-ficha del gasto, con el historial y las acciones Editar y Borrar. Véase el
-[contrato de Economía](features/economy.md).
+- **Intención.** Registro doméstico sereno, con cifras fáciles de comparar.
+- **Prioridad.** Inicio muestra el total facturado y el desglose por vivienda.
+  Viviendas conserva el listado, el alta y el arrastre al cambiar de modo. La
+  ficha de vivienda muestra sus gastos con las mismas tarjetas ordenables. El
+  chevrón abre el historial de facturas y las acciones Editar y Borrar.
+  Véase el [contrato de Economía](features/economy.md).
+- **Recursos.** Fondo salvia, tarjetas claras, tinta pino y acción verde bosque.
+  Titulares y controles sans serif. Importes del resumen con cifras tabulares.
+  Las tarjetas conservan el borde fino, el asa y la jerarquía de Viviendas.
+- **Ejemplo y criterio.** Desde Economía, abrir Viviendas, entrar en Casa y abrir
+  un gasto. Fondo, bordes, texto, navegación, chevrón y botones deben conservar
+  sus roles y su paleta. Revisar a 320 y 390 px en claro y oscuro.
+  El borde de los controles y el foco deben contrastar con sus superficies.
+
+| Rol | Claro | Oscuro |
+| --- | --- | --- |
+| Fondo de página y barra | `#EDF3EC` | `#1A2821` |
+| Tarjetas, campos y diálogos | `#FCFEFA` | `#25362C` |
+| Texto principal | `#172D25` | `#EDF5EE` |
+| Borde de tarjeta | `#A9B9AD` | `#728779` |
+| Borde de control | `#6F8577` | `#92A99A` |
+| Acción y foco | `#2C6249` | `#A4D7B8` |
+| Texto sobre acción | `#FFFFFF` | `#183328` |
+| Detalle | `#587046` | `#BAD1A8` |
+
+### Referencia visual de Economía
+
+![Boceto de Inicio, Viviendas y la ficha de Casa en modo Economía](images/economy-reference.png)
+
+El boceto usa datos de ejemplo y orienta la paleta, la jerarquía y las tarjetas.
+Los controles y las rutas se rigen por este spec y el contrato de Economía.

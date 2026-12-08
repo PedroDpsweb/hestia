@@ -57,3 +57,30 @@ app-documents .document-download {
     )
   );
 }
+
+app-shell[data-display-mode='economy'] {
+  --mat-sys-surface: var(--hestia-mode-card);
+  --mat-sys-on-surface: var(--hestia-mode-ink);
+  --mat-sys-outline: var(--hestia-mode-control-edge);
+
+  @include mat.button-overrides(
+    (
+      filled-container-color: var(--hestia-mode-action),
+      filled-label-text-color: var(--hestia-mode-action-ink),
+      outlined-outline-color: var(--hestia-mode-control-edge),
+      outlined-label-text-color: var(--hestia-mode-action),
+      outlined-state-layer-color: var(--hestia-mode-action),
+      text-label-text-color: var(--hestia-mode-action),
+      text-state-layer-color: var(--hestia-mode-action),
+    )
+  );
+
+  .space-add-button,
+  .document-download {
+    @include mat.button-overrides(
+      (
+        outlined-outline-color: var(--hestia-mode-control-edge),
+      )
+    );
+  }
+}
