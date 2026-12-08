@@ -201,15 +201,17 @@ La ficha inicial muestra el nombre y la planta, sin ilustración. La ampliación
 
 ## Economía
 
-- **Intención.** Registro doméstico sereno, con cifras fáciles de comparar.
+- **Intención.** Registro doméstico con la claridad de un panel de mercado y cifras fáciles de comparar.
 - **Prioridad.** Inicio muestra el total facturado y el desglose por vivienda.
   Viviendas conserva el listado, el alta y el arrastre al cambiar de modo. La
   ficha de vivienda muestra sus gastos con las mismas tarjetas ordenables. El
   chevrón abre el historial de facturas y las acciones Editar y Borrar.
   Véase el [contrato de Economía](features/economy.md).
-- **Recursos.** Fondo salvia, tarjetas claras, tinta pino y acción verde bosque.
-  Titulares y controles sans serif. Importes del resumen con cifras tabulares.
-  Las tarjetas conservan el borde fino, el asa y la jerarquía de Viviendas.
+- **Recursos.** Fondo azul frío, texto azul tinta y azul intenso en las acciones.
+  Ámbar para el total facturado y detalles pequeños. Suministros conserva su azul
+  pizarra y su tipografía monoespaciada. Economía usa titulares y controles sans
+  serif y cifras tabulares. Las tarjetas conservan el borde fino y el asa de
+  Viviendas.
 - **Ejemplo y criterio.** Desde Economía, abrir Viviendas, entrar en Casa y abrir
   un gasto. Fondo, bordes, texto, navegación, chevrón y botones deben conservar
   sus roles y su paleta. Revisar a 320 y 390 px en claro y oscuro.
@@ -217,18 +219,19 @@ La ficha inicial muestra el nombre y la planta, sin ilustración. La ampliación
 
 | Rol | Claro | Oscuro |
 | --- | --- | --- |
-| Fondo de página y barra | `#EDF3EC` | `#1A2821` |
-| Tarjetas, campos y diálogos | `#FCFEFA` | `#25362C` |
-| Texto principal | `#172D25` | `#EDF5EE` |
-| Borde de tarjeta | `#A9B9AD` | `#728779` |
-| Borde de control | `#6F8577` | `#92A99A` |
-| Acción y foco | `#2C6249` | `#A4D7B8` |
-| Texto sobre acción | `#FFFFFF` | `#183328` |
-| Detalle | `#587046` | `#BAD1A8` |
+| Fondo de página y barra | `#EDF2FB` | `#141F35` |
+| Tarjetas, campos y diálogos | `#FBFCFF` | `#202D47` |
+| Texto principal | `#152342` | `#EDF2FF` |
+| Borde de tarjeta | `#A9B7CF` | `#6E80A4` |
+| Borde de control | `#6F81A1` | `#90A4C7` |
+| Acción y foco | `#234A9C` | `#ACC6FF` |
+| Texto sobre acción | `#FFFFFF` | `#142951` |
+| Detalle e importe destacado | `#8A5700` | `#FFD480` |
+| Fondo del total facturado | `#FFF0CC` | `#3F331E` |
 
 ### Referencia visual de Economía
 
-![Boceto de Inicio, Viviendas y la ficha de Casa en modo Economía](images/economy-reference.png)
+![Boceto de Inicio, Viviendas y la ficha de Casa en modo Economía](images/economy-blue-amber.png)
 
 El boceto usa datos de ejemplo y orienta la paleta, la jerarquía y las tarjetas.
 Los controles y las rutas se rigen por este spec y el contrato de Economía.

@@ -64,8 +64,12 @@ a:not(.space-detail-action) {
 .total {
   border: 1px solid var(--hestia-mode-edge);
   border-radius: 0.75rem;
-  background: var(--hestia-mode-card);
+  background: var(--hestia-economy-total-paper);
   font: var(--mat-sys-title-large);
+}
+
+.total strong {
+  color: var(--hestia-mode-detail);
 }
 
 .total strong,

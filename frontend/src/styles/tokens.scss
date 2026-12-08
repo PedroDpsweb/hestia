@@ -20,15 +20,16 @@ app-shell[data-display-mode='home'] {
 }
 
 app-shell[data-display-mode='economy'] {
-  --hestia-mode-paper: light-dark(#edf3ec, #1a2821);
-  --hestia-mode-card: light-dark(#fcfefa, #25362c);
-  --hestia-mode-ink: light-dark(#172d25, #edf5ee);
-  --hestia-mode-edge: light-dark(#a9b9ad, #728779);
-  --hestia-mode-action: light-dark(#2c6249, #a4d7b8);
-  --hestia-mode-action-ink: light-dark(#ffffff, #183328);
-  --hestia-mode-detail: light-dark(#587046, #bad1a8);
+  --hestia-mode-paper: light-dark(#edf2fb, #141f35);
+  --hestia-mode-card: light-dark(#fbfcff, #202d47);
+  --hestia-mode-ink: light-dark(#152342, #edf2ff);
+  --hestia-mode-edge: light-dark(#a9b7cf, #6e80a4);
+  --hestia-mode-action: light-dark(#234a9c, #acc6ff);
+  --hestia-mode-action-ink: light-dark(#ffffff, #142951);
+  --hestia-mode-detail: light-dark(#8a5700, #ffd480);
   --hestia-mode-heading-font: var(--hestia-font-family);
-  --hestia-mode-control-edge: light-dark(#6f8577, #92a99a);
+  --hestia-mode-control-edge: light-dark(#6f81a1, #90a4c7);
+  --hestia-economy-total-paper: light-dark(#fff0cc, #3f331e);
 }
 
 app-shell[data-display-mode='supplies'] {
