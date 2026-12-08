@@ -27,6 +27,14 @@ export const appRoutes: Routes = [
           ),
       },
       {
+        path: 'economy/dwellings',
+        pathMatch: 'full',
+        loadChildren: () =>
+          import('@app/features/dwellings/dwellings.routes').then(
+            (module) => module.economyDwellingListRoutes,
+          ),
+      },
+      {
         path: 'economy',
         loadChildren: () =>
           import('@app/features/economy/economy.routes').then((module) => module.economyRoutes),

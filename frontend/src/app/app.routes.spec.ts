@@ -26,6 +26,7 @@ describe('Hestia navigation', () => {
   const dwellingPath = '/dwellings/' + dwelling.id;
   const roomsPath = dwellingPath + '/rooms';
   const roomPath = dwellingPath + '/floors/' + floorId + '/rooms/room-id';
+  let listedDwellings: (typeof dwelling)[];
   let dwellingRemoved: boolean;
   let rooms: { id: string; name: string }[];
   const rpc = vi.fn(() => ({
@@ -48,7 +49,8 @@ describe('Hestia navigation', () => {
   };
   const from = vi.fn((table: string) => {
     const result = {
-      data: table === 'documents' ? [document, secondDocument] : dwellingRemoved ? [] : [dwelling],
+      data:
+        table === 'documents' ? [document, secondDocument] : dwellingRemoved ? [] : listedDwellings,
       error: null,
     };
     const mutateRoom = (mutate: (id: string) => object) => ({
@@ -166,6 +168,7 @@ describe('Hestia navigation', () => {
     dwelling.name = 'Vivienda de prueba';
     dwelling.cadastral_reference = null;
     dwellingRemoved = false;
+    listedDwellings = [dwelling];
     TestBed.configureTestingModule({
       providers: [
         provideRouter(appRoutes, withComponentInputBinding()),
@@ -176,6 +179,46 @@ describe('Hestia navigation', () => {
         { provide: SupabaseService, useValue: { client: { from, rpc } } },
       ],
     });
+  });
+
+  it('keeps the same draggable dwellings and ordering in Economy', async () => {
+    const owner = aSignedInUser();
+    const garage = { ...dwelling, id: '10000000-0000-4000-8000-000000000099', name: 'Garaje' };
+    const storageKey = 'hestia:card-order:v1:' + owner.id + ':dwellings';
+    listedDwellings = [dwelling, garage];
+    auth.currentUser.mockResolvedValue(owner);
+    auth.consumeReturnPath.mockReturnValue(null);
+    await firstValueFrom(TestBed.inject(Store).dispatch(new RestoreSession()));
+    localStorage.setItem(storageKey, JSON.stringify([garage.id, dwelling.id]));
+    try {
+      const harness = await RouterTestingHarness.create('/dwellings');
+      const list = () => harness.routeNativeElement!.querySelector('app-dwellings')!;
+      const visibleOrder = () =>
+        [...list().querySelectorAll('.record h2')].map((title) => title.textContent?.trim());
+      await vi.waitFor(() => {
+        harness.detectChanges();
+        expect(visibleOrder()).toEqual([garage.name, dwelling.name]);
+      });
+
+      await harness.navigateByUrl('/economy/dwellings');
+      await harness.fixture.whenStable();
+      harness.detectChanges();
+
+      await vi.waitFor(() => {
+        harness.detectChanges();
+        expect(visibleOrder()).toEqual([garage.name, dwelling.name]);
+      });
+      expect(list().querySelectorAll('app-space-order-handle')).toHaveLength(2);
+      expect(list().querySelector('button.space-add-button')?.textContent).toContain(
+        'Añadir vivienda',
+      );
+      expect(list().querySelector('a.space-detail-action')?.getAttribute('href')).toBe(
+        '/economy/dwellings/' + garage.id,
+      );
+      expect(list().querySelector('.space-breadcrumb a')?.getAttribute('href')).toBe('/economy');
+    } finally {
+      localStorage.removeItem(storageKey);
+    }
   });
 
   it('retains the protected link, then shows the authenticated navigation and owner documents', async () => {

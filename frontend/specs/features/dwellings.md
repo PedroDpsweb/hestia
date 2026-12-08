@@ -19,6 +19,9 @@ termina correctamente y no devuelve viviendas, y abre el formulario en `/dwellin
 La portada es independiente. Solo `/dwellings` carga el slice de viviendas y muestra el
 CRUD. El shell no importa el slice.
 
+En Economía, `/economy/dwellings` reutiliza este listado, su alta y el orden
+manual por cuenta. El chevrón abre la ficha de gastos de la misma vivienda.
+
 ## Acceptance criteria
 
 - Tras cargar, se distinguen lista vacía, lista con viviendas y error con opción de reintentar.

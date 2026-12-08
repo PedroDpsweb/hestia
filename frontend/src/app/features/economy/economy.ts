@@ -59,7 +59,6 @@ export class Economy {
   ].join('-');
 
   readonly page = this.store.selectSignal(EconomyQuery.page);
-  readonly isSummary = this.route.snapshot.routeConfig?.path === '';
   readonly dwellingId = computed(() => this.params().get('dwellingId'));
   readonly groupId = computed(() => this.params().get('groupId'));
   readonly dwelling = computed(() =>

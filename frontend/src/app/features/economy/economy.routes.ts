@@ -11,7 +11,6 @@ export const economyRoutes: Routes = [
     providers: [provideTranslocoScope('economy'), provideStates([EconomyStore]), EconomyService],
     children: [
       { path: '', pathMatch: 'full', component: Economy },
-      { path: 'dwellings', pathMatch: 'full', component: Economy },
       { path: 'dwellings/:dwellingId', component: Economy },
       { path: 'dwellings/:dwellingId/expenses/:groupId', component: Economy },
     ],

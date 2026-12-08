@@ -24,47 +24,45 @@
   }
 
   @if (page().request === 'ready') {
-    @if (isSummary || !dwellingId()) {
+    @if (!dwellingId()) {
       <h1>
-        {{ (isSummary ? 'economy.summary.title' : 'economy.navigation.properties') | transloco }}
+        {{ 'economy.summary.title' | transloco }}
       </h1>
-      @if (isSummary) {
-        <div class="fields">
-          <label>
-            {{ 'economy.summary.interval' | transloco }}
-            <select [formControl]="interval">
-              <option value="month">{{ 'economy.summary.month' | transloco }}</option>
-              <option value="year">{{ 'economy.summary.year' | transloco }}</option>
-            </select>
-          </label>
-          @if (selectedInterval() === 'month') {
-            <label
-              >{{ 'economy.summary.month' | transloco }} <input type="month" [formControl]="month"
-            /></label>
-          } @else {
-            <label
-              >{{ 'economy.summary.year' | transloco }}
-              <input type="number" min="1900" max="9999" [formControl]="year"
-            /></label>
-          }
-        </div>
-        <p class="total">
-          {{ 'economy.summary.total' | transloco }}
-          <strong>{{ summary().total / 100 | currency: 'EUR' }}</strong>
-        </p>
-        <p>{{ 'economy.summary.basis' | transloco }}</p>
-      }
+      <div class="fields">
+        <label>
+          {{ 'economy.summary.interval' | transloco }}
+          <select [formControl]="interval">
+            <option value="month">{{ 'economy.summary.month' | transloco }}</option>
+            <option value="year">{{ 'economy.summary.year' | transloco }}</option>
+          </select>
+        </label>
+        @if (selectedInterval() === 'month') {
+          <label
+            >{{ 'economy.summary.month' | transloco }} <input type="month" [formControl]="month"
+          /></label>
+        } @else {
+          <label
+            >{{ 'economy.summary.year' | transloco }}
+            <input type="number" min="1900" max="9999" [formControl]="year"
+          /></label>
+        }
+      </div>
+      <p class="total">
+        {{ 'economy.summary.total' | transloco }}
+        <strong>{{ summary().total / 100 | currency: 'EUR' }}</strong>
+      </p>
+      <p>{{ 'economy.summary.basis' | transloco }}</p>
       <ul class="cards record-list">
         @for (property of summary().dwellings; track property.id) {
           <li class="record">
             <a [routerLink]="['/economy/dwellings', property.id]">{{ property.name }}</a>
-            @if (isSummary) {
-              <span>{{ property.cents / 100 | currency: 'EUR' }}</span>
-            }
+            <span>{{ property.cents / 100 | currency: 'EUR' }}</span>
           </li>
         } @empty {
           <li class="record">
-            <a routerLink="/dwellings">{{ 'economy.navigation.addProperty' | transloco }}</a>
+            <a routerLink="/economy/dwellings" [queryParams]="{ add: true }">{{
+              'economy.navigation.addProperty' | transloco
+            }}</a>
           </li>
         }
       </ul>

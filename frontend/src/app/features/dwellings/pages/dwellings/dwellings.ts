@@ -33,6 +33,10 @@ export class Dwellings implements OnInit {
   private readonly router = inject(Router);
   private readonly dialogs = viewChild.required<DwellingDialogs>('dialogs');
 
+  readonly isEconomy = this.route.snapshot.data['economy'] === true;
+  readonly dwellingBasePath = this.isEconomy ? '/economy/dwellings' : '/dwellings';
+  readonly homePath = this.isEconomy ? '/economy' : '/';
+
   readonly dwellings = this.store.selectSignal(DwellingsQuery.dwellings);
   readonly cardOrder = spaceCardOrder(this.dwellings, () => 'dwellings');
   readonly hasLoaded = this.store.selectSignal(DwellingsQuery.hasLoaded);

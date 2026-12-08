@@ -4,7 +4,8 @@ _Date: 2026-12-08_
 _Status: requires author review_
 
 - El selector activa Economía. Desde una ficha conserva la vivienda, desde Inicio
-  abre el resumen y desde Viviendas abre la lista en Economía. Los enlaces directos
+  abre el resumen y desde Viviendas muestra el mismo listado con enlaces a las
+  fichas de Economía. El listado conserva el alta y el orden manual entre modos. Los enlaces directos
   a Economía restauran el modo y conservan el destino tras iniciar sesión.
 - La ficha de vivienda en Economía lista sus gastos. El propietario les pone un
   nombre libre y cada gasto reúne las facturas históricas en una única lista. Cuando

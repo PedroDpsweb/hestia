@@ -1,7 +1,7 @@
 <nav class="space-breadcrumb" [attr.aria-label]="'dwellings.breadcrumb' | transloco">
   <ol>
     <li>
-      <a routerLink="/">{{ 'shell.topbar.home' | transloco }}</a>
+      <a [routerLink]="homePath">{{ 'shell.topbar.home' | transloco }}</a>
     </li>
     <li aria-hidden="true">/</li>
     <li aria-current="page">{{ 'dwellings.list.title' | transloco }}</li>
@@ -92,7 +92,7 @@
               <a
                 mat-flat-button
                 class="space-detail-action"
-                [routerLink]="['/dwellings', dwelling.id]"
+                [routerLink]="[dwellingBasePath, dwelling.id]"
                 [attr.aria-label]="
                   'dwellings.list.detailNamed' | transloco: { name: dwelling.name }
                 "
