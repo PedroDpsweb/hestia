@@ -3,10 +3,30 @@
   <p>{{ 'shell.home.signInPrompt' | transloco }}</p>
 
   @if (authError(); as error) {
-    <p class="sign-in-error" role="alert">{{ error }}</p>
+    <p class="sign-in-error" role="alert">
+      {{ error === naviSignInError ? (naviSignInError | transloco) : error }}
+    </p>
   }
 
   <button mat-flat-button type="button" [disabled]="isAuthLoading()" (click)="signIn()">
     {{ 'shell.topbar.signInWithGoogle' | transloco }}
   </button>
+  @if (naviTrial && !isSignedIn()) {
+    <form class="flex flex-col gap-3" (submit)="signInAsNavi($event, trialPassword)">
+      <h2 class="font-semibold">{{ 'shell.naviSignIn.title' | transloco }}</h2>
+      <label for="navi-password">{{ 'shell.naviSignIn.password' | transloco }}</label>
+      <input
+        #trialPassword
+        id="navi-password"
+        class="rounded border px-3 py-2"
+        type="password"
+        autocomplete="current-password"
+        required
+        [disabled]="isAuthLoading()"
+      />
+      <button mat-stroked-button type="submit" [disabled]="isAuthLoading()">
+        {{ 'shell.naviSignIn.submit' | transloco }}
+      </button>
+    </form>
+  }
 </main>

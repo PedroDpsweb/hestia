@@ -5,6 +5,7 @@ import { SignedInUser } from '../models/signed-in-user.model';
 import { authReturnPath } from '../utils/return-path';
 
 const returnPathKey = 'hestia.auth.returnTo';
+const naviTrialEmail = 'navi@hestia.invalid';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -42,6 +43,14 @@ export class AuthService {
       sessionStorage.removeItem(returnPathKey);
       throw error;
     }
+  }
+
+  async signInAsNavi(password: string): Promise<SignedInUser | null> {
+    const { data, error } = await this.supabase.auth.signInWithPassword({
+      email: naviTrialEmail,
+      password,
+    });
+    return error ? null : toSignedInUser(data.session);
   }
 
   async signOut(): Promise<void> {

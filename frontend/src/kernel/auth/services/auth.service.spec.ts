@@ -20,6 +20,7 @@ describe('AuthService', () => {
   } satisfies Session;
   const auth = {
     signInWithOAuth: vi.fn(),
+    signInWithPassword: vi.fn(),
     getSession: vi.fn<() => Promise<{ data: { session: Session | null }; error: null }>>(),
   };
 
@@ -74,5 +75,28 @@ describe('AuthService', () => {
     auth.getSession.mockResolvedValue({ data: { session: anonymousSession }, error: null });
 
     await expect(TestBed.inject(AuthService).currentUser()).resolves.toBeNull();
+  });
+  it('uses the normal password flow for the reserved Navi account', async () => {
+    const session = {
+      ...anonymousSession,
+      user: {
+        ...anonymousSession.user,
+        email: 'navi@hestia.invalid',
+        is_anonymous: false,
+        user_metadata: { full_name: 'Navi' },
+      },
+    };
+    auth.signInWithPassword.mockResolvedValue({ data: { session }, error: null });
+    const password = crypto.randomUUID();
+
+    await expect(TestBed.inject(AuthService).signInAsNavi(password)).resolves.toEqual({
+      id: session.user.id,
+      email: 'navi@hestia.invalid',
+      displayName: 'Navi',
+    });
+    expect(auth.signInWithPassword).toHaveBeenCalledWith({
+      email: 'navi@hestia.invalid',
+      password,
+    });
   });
 });
