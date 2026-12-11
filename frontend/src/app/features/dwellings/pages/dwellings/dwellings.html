@@ -80,6 +80,14 @@
             <div class="record-sort-content space-card-navigation">
               <div class="space-card-summary">
                 <h2 class="font-semibold">{{ dwelling.name }}</h2>
+                @if (historicalTotals && !isLoading() && !error()) {
+                  <p class="historical-total">
+                    {{ 'dwellings.list.historicalTotal' | transloco }}
+                    <strong>{{
+                      (historicalTotals.get(dwelling.id) ?? 0) / 100 | currency: 'EUR'
+                    }}</strong>
+                  </p>
+                }
                 @if (dwelling.cadastralReference) {
                   <p class="mt-1">
                     {{

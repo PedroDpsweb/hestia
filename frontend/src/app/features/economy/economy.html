@@ -77,6 +77,14 @@
       @if (!groupId()) {
         <header class="page-heading">
           <h1 class="page-title">{{ property.name }}</h1>
+          @if (historicalTotals(); as totals) {
+            <p class="historical-total">
+              {{ 'economy.summary.historicalTotal' | transloco }}
+              <strong>{{
+                (totals.byDwelling.get(property.id) ?? 0) / 100 | currency: 'EUR'
+              }}</strong>
+            </p>
+          }
           <h2>{{ 'economy.group.title' | transloco }}</h2>
           <button
             mat-stroked-button
@@ -111,6 +119,14 @@
                   <div class="record-sort-content space-card-navigation">
                     <div class="space-card-summary">
                       <h2 class="font-semibold">{{ expense.name }}</h2>
+                      @if (historicalTotals(); as totals) {
+                        <p class="historical-total">
+                          {{ 'economy.summary.historicalTotal' | transloco }}
+                          <strong>{{
+                            (totals.byGroup.get(expense.id) ?? 0) / 100 | currency: 'EUR'
+                          }}</strong>
+                        </p>
+                      }
                       @if (groupsMissingOriginals().has(expense.id)) {
                         <p>{{ 'economy.invoice.missingOriginal' | transloco }}</p>
                       }
@@ -136,6 +152,12 @@
       } @else if (group(); as expense) {
         <header class="page-heading">
           <h1 class="page-title">{{ expense.name }}</h1>
+          @if (historicalTotals(); as totals) {
+            <p class="historical-total">
+              {{ 'economy.summary.historicalTotal' | transloco }}
+              <strong>{{ (totals.byGroup.get(expense.id) ?? 0) / 100 | currency: 'EUR' }}</strong>
+            </p>
+          }
           <div class="detail-actions">
             <button mat-stroked-button type="button" (click)="openGroupForm(expense)">
               <app-space-icon matButtonIcon icon="edit" />

@@ -29,10 +29,18 @@ export const appRoutes: Routes = [
       {
         path: 'economy/dwellings',
         pathMatch: 'full',
-        loadChildren: () =>
-          import('@app/features/dwellings/dwellings.routes').then(
-            (module) => module.economyDwellingListRoutes,
-          ),
+        loadChildren: async () => {
+          const [{ economyDwellingListRoutes }, { economyDataProviders, economyDwellingTotals }] =
+            await Promise.all([
+              import('@app/features/dwellings/dwellings.routes'),
+              import('@app/features/economy/economy.routes'),
+            ]);
+          return economyDwellingListRoutes.map((route) => ({
+            ...route,
+            providers: [...(route.providers ?? []), ...economyDataProviders],
+            resolve: { dwellingHistoricalTotals: economyDwellingTotals },
+          }));
+        },
       },
       {
         path: 'economy',

@@ -9,6 +9,7 @@
     "unavailable": "Este registro no está disponible."
   },
   "summary": {
+    "historicalTotal": "Total histórico",
     "missingInvoices": "Faltan facturas",
     "title": "Economía",
     "interval": "Período",
