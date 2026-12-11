@@ -8,6 +8,19 @@
     <p role="alert">{{ 'naviImport.unavailable' | transloco }}</p>
   }
   @if (page().dashboard; as dashboard) {
+    <p>
+      <a
+        [routerLink]="['/economy/dwellings', dashboard.dwelling_id, 'expenses', dashboard.group_id]"
+      >
+        {{ 'naviImport.openEconomy' | transloco }}
+      </a>
+    </p>
+    <dl class="target-ids">
+      <dt>{{ 'naviImport.dwellingId' | transloco }}</dt>
+      <dd>{{ dashboard.dwelling_id }}</dd>
+      <dt>{{ 'naviImport.groupId' | transloco }}</dt>
+      <dd>{{ dashboard.group_id }}</dd>
+    </dl>
     <button
       mat-button
       type="button"
@@ -24,12 +37,7 @@
           <p>{{ request.expires_at | date: 'shortTime' }}</p>
         </div>
         @if (request.state === 'pending') {
-          <button
-            mat-button
-            type="button"
-            [disabled]="page().busy"
-            (click)="run('approve', request.id)"
-          >
+          <button mat-button type="button" [disabled]="page().busy" (click)="approve(request.id)">
             {{ 'naviImport.approve' | transloco }}
           </button>
           <button

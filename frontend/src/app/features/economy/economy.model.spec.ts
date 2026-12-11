@@ -6,7 +6,7 @@ describe('Economy monthly costs', () => {
       id: 'one-import',
       expense_group_id: 'approved-group',
       filename: null,
-      email_source: 'source-hash',
+      navi_economy_scope_id: 'source-hash',
       amount_cents: 2345,
       period_start: '2026-11-01',
       period_end: '2026-11-30',
@@ -16,7 +16,7 @@ describe('Economy monthly costs', () => {
     const ordinary = {
       ...notice,
       id: 'ordinary',
-      email_source: null,
+      navi_economy_scope_id: null,
       filename: 'ordinary.pdf',
       issued_on: '2026-12-02',
       amount_cents: 7500,

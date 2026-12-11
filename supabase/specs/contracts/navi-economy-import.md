@@ -4,8 +4,9 @@ _Date: 2026-12-11_
 _Status: requires author review_
 
 La prueba importa dos gastos seleccionados para **Casa de Navi** mediante la API
-de Hestia. El permiso fija en servidor una única vivienda de demostración, un
-grupo de Economía y un lector aprobado. La lectura de Gmail queda para la prueba
+de Hestia. El permiso de Economía se provisiona por los IDs exactos de la
+vivienda de ejemplo, el grupo y el propietario aprobado. La misma cuenta de
+Pedro puede conservar otras viviendas y ver Casa de Navi en su Economía normal. La lectura de Gmail queda para la prueba
 posterior. Economía usa `expense_groups` e `invoices`.
 [El piloto anterior](navi-expenses.md) escribe en `public.expenses` y mantiene su contrato.
 
@@ -56,8 +57,13 @@ rechazarla y revocar el permiso. La solicitud vence en 15 minutos y la aprobaci�
 concede otros 15 minutos de acceso, con dos altas como máximo.
 
 Una cuenta de base de datos dedicada, sujeta a RLS, opera solo sobre Casa de Navi
-y su grupo fijado. El permiso se comprueba en el servidor antes de acceder a
-Economía. El contador compartido admite hasta 100 operaciones autorizadas por
+y su grupo fijado. El ámbito de Economía es independiente del piloto anterior.
+La configuración de la función fija aparte los IDs de vivienda y grupo. Una
+discrepancia con el ámbito inmutable bloquea incluso el panel. Pedro comprueba
+los IDs y aprueba la solicitud para ese destino. Cada solicitud conserva el ID
+del ámbito que la creó. Las filas importadas llevan esa misma procedencia.
+El rol omite las facturas ordinarias y las de otros orígenes o ámbitos, incluso
+en el grupo aprobado. El permiso se comprueba antes de acceder a Economía. El contador compartido admite hasta 100 operaciones autorizadas por
 día UTC, incluidos reintentos, entre todas las ventanas. El interruptor empieza
 apagado. La API serializa cupos, reintentos y revocaciones en PostgreSQL. Ni la
 clave de base de datos ni `service_role` se entregan a Navi. El aprovisionamiento

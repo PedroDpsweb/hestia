@@ -320,6 +320,8 @@ begin
   if has_schema_privilege('anon', 'navi_economy', 'USAGE')
       or has_any_column_privilege('authenticated', 'navi_economy.scope', 'SELECT')
       or has_column_privilege('authenticated', 'public.invoices', 'email_source', 'INSERT')
+      or has_column_privilege('authenticated', 'public.invoices', 'navi_economy_scope_id', 'INSERT')
+      or has_schema_privilege('hestia_navi_economy', 'navi_pilot', 'USAGE')
       or has_table_privilege('hestia_navi_economy', 'public.expenses', 'INSERT')
       or exists (select 1 from pg_roles where rolname = 'hestia_navi_economy' and (rolsuper or rolbypassrls))
       or (select count(*) from pg_class where relnamespace = 'navi_economy'::regnamespace

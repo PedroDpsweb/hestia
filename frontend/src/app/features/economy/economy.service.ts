@@ -3,7 +3,7 @@ import { SupabaseService } from '@kernel/supabase/services/supabase.service';
 import { EconomyDwelling, ExpenseGroup, Invoice, InvoiceDetails } from './economy.model';
 
 const invoiceColumns =
-  'id,expense_group_id,filename,provider,issued_on,period_start,period_end,amount_cents,email_source';
+  'id,expense_group_id,filename,provider,issued_on,period_start,period_end,amount_cents,navi_economy_scope_id';
 const maxPdfBytes = 10 * 1024 * 1024;
 
 @Injectable()
@@ -130,7 +130,7 @@ export class EconomyService {
 
   async download(invoice: Invoice): Promise<void> {
     if (!invoice.filename) return;
-    if (invoice.email_source) {
+    if (invoice.navi_economy_scope_id) {
       const { data, error } = await this.client.rpc('economy_original', {
         target_invoice: invoice.id,
       });

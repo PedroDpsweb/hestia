@@ -13,5 +13,8 @@
   "totals": "Coste importado por mes",
   "withPdf": "Con PDF",
   "emailEvidence": "Confirmado por correo",
-  "download": "Descargar PDF"
+  "download": "Descargar PDF",
+  "openEconomy": "Comprobar el grupo en Economía",
+  "dwellingId": "ID de la vivienda autorizada",
+  "groupId": "ID del grupo autorizado"
 }

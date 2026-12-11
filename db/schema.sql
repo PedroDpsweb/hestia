@@ -568,17 +568,42 @@ $$;
 create role hestia_navi_economy nologin noinherit nosuperuser nocreatedb nocreaterole noreplication nobypassrls;
 create schema navi_economy;
 revoke all on schema navi_economy from public;
-grant usage on schema navi_economy, navi_pilot, public to hestia_navi_economy;
-grant select (user_id, space_id, reader_user_id) on navi_pilot.scope to hestia_navi_economy;
-create policy navi_scope_economy on navi_pilot.scope for select to hestia_navi_economy using (true);
+grant usage on schema navi_economy, public to hestia_navi_economy;
+
+alter table public.expense_groups add unique (id, user_id, dwelling_id);
 
 create table navi_economy.scope (
   singleton boolean primary key default true check (singleton),
-  group_id uuid not null references public.expense_groups (id) on delete cascade,
-  enabled boolean not null default false
+  id uuid not null unique default gen_random_uuid(),
+  owner_id uuid not null,
+  dwelling_id uuid not null,
+  group_id uuid not null,
+  enabled boolean not null default false,
+  unique (id, owner_id, group_id),
+  foreign key (group_id, owner_id, dwelling_id)
+    references public.expense_groups (id, user_id, dwelling_id)
 );
+
+-- A provisioned target cannot redirect existing grants or imported invoices.
+create function navi_economy.keep_target() returns trigger
+language plpgsql set search_path = ''
+as $$
+begin
+  if (new.id, new.owner_id, new.dwelling_id, new.group_id)
+      is distinct from (old.id, old.owner_id, old.dwelling_id, old.group_id) then
+    raise exception using errcode = '23514', message = 'Economy pilot target is immutable';
+  end if;
+  return new;
+end
+$$;
+revoke all on function navi_economy.keep_target() from public, anon, authenticated;
+create trigger navi_economy_keep_target
+before update of id, owner_id, dwelling_id, group_id on navi_economy.scope
+for each row execute function navi_economy.keep_target();
+
 create table navi_economy.requests (
   id uuid primary key default gen_random_uuid(),
+  scope_id uuid not null references navi_economy.scope (id) on delete cascade,
   token_digest text not null unique check (token_digest ~ '^[a-f0-9]{64}$'),
   state text not null default 'pending' check (state in ('pending', 'approved', 'rejected', 'revoked')),
   expires_at timestamptz not null,
@@ -592,10 +617,14 @@ create table navi_economy.quota (
 alter table public.invoices
   alter column filename drop not null,
   add column email_source text check (email_source ~ '^[a-f0-9]{64}$'),
-  add unique (expense_group_id, email_source),
+  add column navi_economy_scope_id uuid,
+  add unique (navi_economy_scope_id, email_source),
+  add foreign key (navi_economy_scope_id, user_id, expense_group_id)
+    references navi_economy.scope (id, owner_id, group_id),
   add constraint invoices_email_evidence check (
-    (email_source is null and filename is not null)
-    or (email_source is not null and provider is not null and amount_cents is not null
+    (navi_economy_scope_id is null and filename is not null)
+    or (navi_economy_scope_id is not null and email_source is not null
+      and provider is not null and amount_cents is not null
       and period_start is not null and period_end is not null)
   );
 
@@ -625,37 +654,39 @@ create policy navi_economy_quota on navi_economy.quota to hestia_navi_economy us
 grant select (id, user_id, dwelling_id) on public.expense_groups to hestia_navi_economy;
 create policy expense_groups_navi_economy on public.expense_groups for select to hestia_navi_economy
   using (exists (
-    select 1 from navi_economy.scope economy cross join navi_pilot.scope pilot
-    where economy.group_id = expense_groups.id
-      and pilot.space_id = expense_groups.dwelling_id and pilot.user_id = expense_groups.user_id
-      and pilot.reader_user_id is not null and pilot.reader_user_id <> pilot.user_id
+    select 1 from navi_economy.scope economy
+    where economy.group_id = expense_groups.id and economy.dwelling_id = expense_groups.dwelling_id
+      and economy.owner_id = expense_groups.user_id
   ));
-grant select (id, user_id, expense_group_id, filename, provider, amount_cents, period_start, period_end, email_source),
-  insert (user_id, expense_group_id, provider, amount_cents, period_start, period_end, email_source),
+grant select (id, user_id, expense_group_id, filename, provider, amount_cents, period_start, period_end,
+              email_source, navi_economy_scope_id),
+  insert (user_id, expense_group_id, provider, amount_cents, period_start, period_end, email_source, navi_economy_scope_id),
   update (filename) on public.invoices to hestia_navi_economy;
 create policy invoices_navi_economy on public.invoices to hestia_navi_economy
-  using (email_source is not null and exists (
-    select 1 from public.expense_groups where id = invoices.expense_group_id
-      and user_id = invoices.user_id
+  using (exists (
+    select 1 from navi_economy.scope economy join public.expense_groups expense_group
+      on expense_group.id = economy.group_id
+    where economy.id = invoices.navi_economy_scope_id
+      and economy.group_id = invoices.expense_group_id and economy.owner_id = invoices.user_id
   ));
 grant select, insert on navi_economy.originals to hestia_navi_economy;
 create policy navi_economy_originals on navi_economy.originals to hestia_navi_economy
-  using (exists (select 1 from public.invoices where id = originals.invoice_id and email_source is not null));
+  using (exists (select 1 from public.invoices where id = originals.invoice_id and navi_economy_scope_id is not null));
 
 -- Ordinary Economy clients retain their current invoice insert contract.
 revoke insert on public.invoices from authenticated;
 grant insert (id, user_id, expense_group_id, filename, provider, issued_on, period_start, period_end, amount_cents)
   on public.invoices to authenticated;
 
-create function navi_economy.run(operation text, agent_digest text, actor uuid, input jsonb)
+create function navi_economy.run(
+  operation text, agent_digest text, actor uuid, target_dwelling uuid, target_group uuid, input jsonb
+)
 returns jsonb
 language plpgsql security invoker set search_path = ''
 as $$
 declare
   settings navi_economy.scope%rowtype;
   access_request navi_economy.requests%rowtype;
-  reader uuid;
-  fixture_owner uuid;
   invoice public.invoices%rowtype;
   target_id uuid;
   result jsonb;
@@ -663,24 +694,29 @@ declare
 begin
   -- Serialize the two-item grant, daily quota and write with switch and revocation.
   select * into settings from navi_economy.scope for update;
-  if not found then return jsonb_build_object('status', 403, 'error', 'unavailable'); end if;
+  if not found or settings.dwelling_id is distinct from target_dwelling
+      or settings.group_id is distinct from target_group then
+    return jsonb_build_object('status', 403, 'error', 'unavailable');
+  end if;
 
   if actor is not null then
-    select reader_user_id into reader from navi_pilot.scope;
-    if reader is distinct from actor then return jsonb_build_object('status', 403, 'error', 'unavailable'); end if;
+    if settings.owner_id is distinct from actor then
+      return jsonb_build_object('status', 403, 'error', 'unavailable');
+    end if;
 
     if operation = 'switch' then
       update navi_economy.scope set enabled = (input->>'enabled')::boolean;
       if not (input->>'enabled')::boolean then
-        update navi_economy.requests set state = 'revoked' where state in ('pending', 'approved');
+        update navi_economy.requests set state = 'revoked' where scope_id = settings.id and state in ('pending', 'approved');
       end if;
       return jsonb_build_object('status', 200);
     elsif operation = 'dashboard' then
-      return jsonb_build_object('status', 200, 'enabled', settings.enabled, 'requests', (
+      return jsonb_build_object('status', 200, 'enabled', settings.enabled,
+        'dwelling_id', settings.dwelling_id, 'group_id', settings.group_id, 'requests', (
         select coalesce(jsonb_agg(jsonb_build_object('id', id, 'state', state, 'expires_at', expires_at)
           order by expires_at), '[]'::jsonb)
         from navi_economy.requests
-        where state in ('pending', 'approved') and expires_at > clock_timestamp()
+        where scope_id = settings.id and state in ('pending', 'approved') and expires_at > clock_timestamp()
       ), 'items', (
         select coalesce(jsonb_agg(item), '[]'::jsonb) from (
           select id, provider, period_start, period_end, amount_cents, filename
@@ -698,14 +734,17 @@ begin
       if not found then return jsonb_build_object('status', 404, 'error', 'not_found'); end if;
       return jsonb_build_object('status', 200, 'filename', invoice.filename, 'pdf', encode(pdf, 'base64'));
     elsif operation in ('approve', 'reject', 'revoke') then
-      if not settings.enabled and operation = 'approve' then
-        return jsonb_build_object('status', 403, 'error', 'disabled');
+      if operation = 'approve' and (
+        not settings.enabled or settings.dwelling_id is distinct from (input->>'dwelling_id')::uuid
+        or settings.group_id is distinct from (input->>'group_id')::uuid
+      ) then
+        return jsonb_build_object('status', 403, 'error', 'unavailable');
       end if;
       update navi_economy.requests
       set state = case operation when 'approve' then 'approved' when 'reject' then 'rejected' else 'revoked' end,
           expires_at = case when operation = 'approve' then clock_timestamp() + interval '15 minutes'
             else expires_at end
-      where id = (input->>'id')::uuid and expires_at > clock_timestamp()
+      where scope_id = settings.id and id = (input->>'id')::uuid and expires_at > clock_timestamp()
         and state = case when operation = 'revoke' then 'approved' else 'pending' end;
       if not found then return jsonb_build_object('status', 404, 'error', 'not_found'); end if;
       return jsonb_build_object('status', 200);
@@ -721,7 +760,7 @@ begin
     -- Only active requests count toward the ten-device cap. Keep recent terminal
     -- digests reserved so an old bearer cannot silently renew itself.
     delete from navi_economy.requests where expires_at < clock_timestamp() - interval '1 day';
-    select * into access_request from navi_economy.requests where token_digest = agent_digest;
+    select * into access_request from navi_economy.requests where scope_id = settings.id and token_digest = agent_digest;
     if found then
       if access_request.expires_at <= clock_timestamp() or access_request.state in ('rejected', 'revoked') then
         return jsonb_build_object('status', 403, 'error', 'request_closed');
@@ -729,20 +768,19 @@ begin
       return jsonb_build_object('status', 200, 'id', access_request.id, 'expires_at', access_request.expires_at);
     end if;
     if (select count(*) from navi_economy.requests
-        where state in ('pending', 'approved') and expires_at > clock_timestamp()) >= 10
+        where scope_id = settings.id and state in ('pending', 'approved') and expires_at > clock_timestamp()) >= 10
       or (select count(*) from navi_economy.requests) >= 100 then
       return jsonb_build_object('status', 429, 'error', 'request_limit');
     end if;
-    insert into navi_economy.requests (token_digest, expires_at)
-    values (agent_digest, clock_timestamp() + interval '15 minutes') returning * into access_request;
+    insert into navi_economy.requests (scope_id, token_digest, expires_at)
+    values (settings.id, agent_digest, clock_timestamp() + interval '15 minutes') returning * into access_request;
     return jsonb_build_object('status', 201, 'id', access_request.id, 'expires_at', access_request.expires_at);
   end if;
 
   select * into access_request from navi_economy.requests
-  where token_digest = agent_digest and state = 'approved' and expires_at > clock_timestamp();
+  where scope_id = settings.id and token_digest = agent_digest and state = 'approved'
+    and expires_at > clock_timestamp();
   if not found then return jsonb_build_object('status', 403, 'error', 'unapproved'); end if;
-  select user_id into fixture_owner from public.expense_groups where id = settings.group_id;
-  if not found then return jsonb_build_object('status', 403, 'error', 'unavailable'); end if;
   insert into navi_economy.quota as quota (day, operations)
   values ((clock_timestamp() at time zone 'UTC')::date, 1)
   on conflict (day) do update set operations = quota.operations + 1 where quota.operations < 100;
@@ -759,9 +797,10 @@ begin
       ) then return jsonb_build_object('status', 409, 'error', 'source_conflict'); end if;
     else
       if access_request.notices >= 2 then return jsonb_build_object('status', 429, 'error', 'notice_limit'); end if;
-      insert into public.invoices (user_id, expense_group_id, provider, amount_cents, period_start, period_end, email_source)
-      values (fixture_owner, settings.group_id, input->>'provider', (input->>'amount_cents')::bigint,
-        (input->>'period_start')::date, (input->>'period_end')::date, input->>'source')
+      insert into public.invoices
+        (user_id, expense_group_id, provider, amount_cents, period_start, period_end, email_source, navi_economy_scope_id)
+      values (settings.owner_id, settings.group_id, input->>'provider', (input->>'amount_cents')::bigint,
+        (input->>'period_start')::date, (input->>'period_end')::date, input->>'source', settings.id)
       returning id into target_id;
       update navi_economy.requests set notices = notices + 1 where id = access_request.id;
       result := jsonb_build_object('status', 201);
@@ -795,15 +834,15 @@ begin
 end
 $$;
 
-revoke all on function navi_economy.run(text, text, uuid, jsonb) from public, anon, authenticated;
-grant execute on function navi_economy.run(text, text, uuid, jsonb) to hestia_navi_economy;
+revoke all on function navi_economy.run(text, text, uuid, uuid, uuid, jsonb) from public, anon, authenticated;
+grant execute on function navi_economy.run(text, text, uuid, uuid, uuid, jsonb) to hestia_navi_economy;
 
 
 -- Ordinary Economy downloads are still scoped by the caller's existing invoice RLS policy.
 grant usage on schema navi_economy to authenticated;
 grant select on navi_economy.originals to authenticated;
 create policy navi_economy_owned_original on navi_economy.originals for select to authenticated
-  using (exists (select 1 from public.invoices where id = originals.invoice_id and email_source is not null));
+  using (exists (select 1 from public.invoices where id = originals.invoice_id and navi_economy_scope_id is not null));
 
 create function public.economy_original(target_invoice uuid) returns text
 language sql stable security invoker set search_path = ''

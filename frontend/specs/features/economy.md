@@ -28,8 +28,11 @@ _Status: requires author review_
   identidad de la factura, el importe en céntimos y los datos del PDF. Las facturas
   ordinarias usan la carpeta privada del propietario en `documents`. La
   [importación de Casa de Navi](../../../supabase/specs/contracts/navi-economy-import.md)
-  guarda sus originales en una tabla privada y muestra descarga cuando hay PDF.
-  La vista Documentos sigue mostrando sus adjuntos actuales.
+  usa un grupo aprobado de la Economía habitual del propietario. Su permiso de
+  importación se limita a los registros de ese ámbito, aunque el propietario
+  tenga otras viviendas y facturas en la misma cuenta. Sus originales se guardan
+  en una tabla privada y la descarga aparece cuando hay PDF. La vista Documentos
+  sigue mostrando sus adjuntos actuales.
 - RLS aísla los registros y el bucket. Las claves compuestas impiden asociar
   facturas o gastos a otro propietario. Una vivienda con facturas no se borra
   en cascada para conservar los originales.

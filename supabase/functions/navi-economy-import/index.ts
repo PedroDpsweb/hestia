@@ -96,6 +96,8 @@ function validate(operation: string, input: Input) {
     ? ['action', 'source', 'kind', 'provider', 'amount_cents', 'period_start', 'period_end']
     : operation === 'attach'
     ? ['action', 'id', 'filename', 'pdf']
+    : operation === 'approve'
+    ? ['action', 'id', 'dwelling_id', 'group_id']
     : operation === 'switch'
     ? ['action', 'enabled']
     : objectOperations.has(operation)
@@ -107,6 +109,10 @@ function validate(operation: string, input: Input) {
   if (objectOperations.has(operation) && (typeof input.id !== 'string' || !uuid.test(input.id))) {
     throw new InvalidRequest(400, 'invalid_id');
   }
+  if (
+    operation === 'approve' &&
+    [input.dwelling_id, input.group_id].some((id) => typeof id !== 'string' || !uuid.test(id))
+  ) throw new InvalidRequest(400, 'invalid_target');
   if (operation === 'switch' && typeof input.enabled !== 'boolean') {
     throw new InvalidRequest(400, 'invalid_switch');
   }
@@ -207,11 +213,14 @@ Deno.serve({
         .toString('hex');
     }
 
+    const dwelling = Deno.env.get('NAVI_ECONOMY_DWELLING_ID') ?? '';
+    const group = Deno.env.get('NAVI_ECONOMY_GROUP_ID') ?? '';
+    if (!uuid.test(dwelling) || !uuid.test(group)) return answer(403, { error: 'unavailable' });
+
     database ??= connect();
     const [row] = await database`
-      select navi_economy.run(${operation}, ${hash}, ${actor}::uuid, ${
-      database.json(input as postgres.JSONValue)
-    })
+      select navi_economy.run(${operation}, ${hash}, ${actor}::uuid,
+        ${dwelling}::uuid, ${group}::uuid, ${database.json(input as postgres.JSONValue)})
         as result
     `;
     const { status, ...body } = row.result;

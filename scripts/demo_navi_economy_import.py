@@ -22,6 +22,14 @@ OWNER = '71000000-0000-4000-8000-000000000001'
 GROUP = '75500000-0000-4000-8000-000000000001'
 OTHER_GROUP = '75500000-0000-4000-8000-000000000002'
 OTHER_INVOICE = '75500000-0000-4000-8000-000000000003'
+OTHER_ORIGIN = '75500000-0000-4000-8000-000000000004'
+MANUAL_INVOICE = '75500000-0000-4000-8000-000000000005'
+DEMO_DWELLING = '75500000-0000-4000-8000-000000000006'
+REAL_DWELLING = '75500000-0000-4000-8000-000000000007'
+SCOPE = '75500000-0000-4000-8000-000000000008'
+OTHER_DEMO_GROUP = '75500000-0000-4000-8000-000000000009'
+OTHER_OWNER_GROUP = '75500000-0000-4000-8000-000000000010'
+OTHER_DEMO_INVOICE = '75500000-0000-4000-8000-000000000011'
 CONTAINER = 'hestia-navi-economy-' + secrets.token_hex(8)
 
 
@@ -30,7 +38,11 @@ class SyntheticAuth(http.server.BaseHTTPRequestHandler):
         pass
 
     def do_GET(self):
-        user = {'Bearer reader.test.jwt': READER, 'Bearer other.test.jwt': OTHER}.get(
+        user = {
+            'Bearer reader.test.jwt': OWNER,
+            'Bearer other.test.jwt': OTHER,
+            'Bearer old-reader.test.jwt': READER,
+        }.get(
             self.headers.get('Authorization')
         )
         self.send_response(200 if user else 401)
@@ -108,13 +120,18 @@ def verify(port):
 
     call(outsider, 'switch', 403, enabled=True)
     call(outsider, 'dashboard', 403)
+    call('old-reader.test.jwt', 'dashboard', 403)
+    target = {'dwelling_id': DEMO_DWELLING, 'group_id': GROUP}
+    dashboard = call(owner, 'dashboard', 200)
+    assert {key: dashboard[key] for key in target} == target
+    assert dashboard['items'] == [] and dashboard['totals'] == {}
     call('invalid.test.jwt', 'dashboard', 401)
     call(token, 'request', 403)
     call(owner, 'switch', 200, enabled=True)
 
     rejected = secrets.token_urlsafe(32)
     rid = call(rejected, 'request', 201)['id']
-    call(outsider, 'approve', 403, id=rid)
+    call(outsider, 'approve', 403, id=rid, **target)
     call(owner, 'reject', 200, id=rid)
     call(rejected, 'notice', 403, source=digest('rejected'), **candidate)
     call(rejected, 'request', 403)
@@ -122,13 +139,17 @@ def verify(port):
     device = call(token, 'request', 201)['id']
     assert call(token, 'request', 200)['id'] == device
     call(token, 'notice', 403, source=digest('first'), **candidate)
-    call(owner, 'approve', 200, id=device)
-    call(owner, 'approve', 404, id=device)
+    call(owner, 'approve', 403, id=device, dwelling_id=REAL_DWELLING, group_id=OTHER_GROUP)
+    call(owner, 'approve', 403, id=device, dwelling_id=DEMO_DWELLING, group_id=OTHER_DEMO_GROUP)
+    call(owner, 'approve', 200, id=device, **target)
+    call(owner, 'approve', 404, id=device, **target)
     for invalid in [{'kind': 'unverified_bank_charge'}, {'amount_cents': None}, {'period_end': None}]:
         call(token, 'notice', 422, source=digest('invalid'), **{**candidate, **invalid})
     call(token, 'notice', 400, source=digest('foreign'), dwelling_id=OTHER_GROUP, **candidate)
-    call(token, 'attach', 404, id=OTHER_INVOICE, filename='foreign.pdf', pdf=pdf)
-    call(owner, 'download', 404, id=OTHER_INVOICE)
+    for foreign_invoice in (OTHER_INVOICE, OTHER_DEMO_INVOICE, MANUAL_INVOICE, OTHER_ORIGIN):
+        call(token, 'get', 404, id=foreign_invoice)
+        call(token, 'attach', 404, id=foreign_invoice, filename='foreign.pdf', pdf=pdf)
+        call(owner, 'download', 404, id=foreign_invoice)
 
     def retry_notice(_):
         return post(port, token, 'notice', None, source=digest('first'), **candidate)
@@ -161,7 +182,7 @@ def verify(port):
 
     renewed = secrets.token_urlsafe(32)
     renewal = call(renewed, 'request', 201)['id']
-    call(owner, 'approve', 200, id=renewal)
+    call(owner, 'approve', 200, id=renewal, **target)
     with concurrent.futures.ThreadPoolExecutor(max_workers=12) as pool:
         statuses = list(pool.map(lambda _: post(port, renewed, 'get', None, id=invoice_id)[0], range(110)))
     assert set(statuses) == {200, 429}
@@ -173,18 +194,36 @@ def verify(port):
 
     # Fixtures force an expired clock and probe RLS. All Economy writes above use HTTP.
     expired = secrets.token_urlsafe(32)
-    sql(f"insert into navi_economy.requests (token_digest, state, expires_at) values "
-        f"('{digest(expired)}', 'approved', clock_timestamp() - interval '1 second');")
+    sql(f"insert into navi_economy.requests (scope_id, token_digest, state, expires_at) values "
+        f"('{SCOPE}', '{digest(expired)}', 'approved', clock_timestamp() - interval '1 second');")
     call(expired, 'get', 403, id=invoice_id)
     assert sql(f"select amount_cents from public.invoices where id='{OTHER_INVOICE}';") == '999'
+    assert sql(f"select filename from public.invoices where id='{MANUAL_INVOICE}';") == 'manual.pdf'
+    assert sql(f"select filename from public.invoices where id='{OTHER_ORIGIN}';") == 'external.pdf'
+    assert sql(f"select filename from public.invoices where id='{OTHER_DEMO_INVOICE}';") == 'other-group.pdf'
     assert sql('select count(*) from public.expenses;') == '29'
+    assert sql('set role hestia_navi_economy; select count(*) from public.invoices;') == '2'
+    assert sql("select has_schema_privilege('hestia_navi_economy', 'navi_pilot', 'USAGE');") == 'f'
+    # The normal Economy queries run as the same authenticated owner for both dwellings.
+    assert sql(f"set role authenticated; set request.jwt.claims='{{\"sub\":\"{OWNER}\"}}'; "
+               f"select count(distinct groups.dwelling_id) from public.invoices invoices "
+               f"join public.expense_groups groups on groups.id=invoices.expense_group_id "
+               f"where groups.dwelling_id in ('{REAL_DWELLING}', '{DEMO_DWELLING}');") == '2'
+    assert sql(f"set role authenticated; set request.jwt.claims='{{\"sub\":\"{OWNER}\"}}'; "
+               f"select amount_cents from public.invoices where id='{invoice_id}' "
+               f"and navi_economy_scope_id='{SCOPE}';") == '2345'
     assert sql('select count(*) from navi_economy.originals;') == '1'
     assert sql(f"set role authenticated; set request.jwt.claims='{{\"sub\":\"{OTHER}\"}}'; "
                f"select public.economy_original('{invoice_id}') is null;") == 't'
     assert sql(f"set role authenticated; set request.jwt.claims='{{\"sub\":\"{OWNER}\"}}'; "
                f"select public.economy_original('{invoice_id}') is not null;") == 't'
     print('HTTP: confirmed notice + original count once, 8 concurrent retries = 1 invoice,')
-    print('other account/group denied, rejection/revocation/expiry denied, shared quota = 100.')
+    print('Same-account real dwelling, other group, manual invoice and unrelated origin denied.')
+    print('Owner sees both dwellings in Economy. Rejection/revocation/expiry denied; shared quota = 100.')
+    valid_token = secrets.token_urlsafe(32)
+    valid_request = call(valid_token, 'request', 201)['id']
+    call(owner, 'approve', 200, id=valid_request, **target)
+    return valid_token, invoice_id
 
 def main():
     auth = http.server.ThreadingHTTPServer(('127.0.0.1', 0), SyntheticAuth)
@@ -206,27 +245,74 @@ def main():
         password = secrets.token_hex(24)
         sql(f"""set log_min_error_statement='panic';
           alter role hestia_navi_economy login password '{password}';
+          insert into public.spaces (id, user_id, kind, name) values
+            ('{DEMO_DWELLING}', '{OWNER}', 'dwelling', 'Casa de Navi de ejemplo'),
+            ('{REAL_DWELLING}', '{OWNER}', 'dwelling', 'Vivienda real simulada');
           insert into public.expense_groups (id,user_id,dwelling_id,name) values
-            ('{GROUP}','{OWNER}','72000000-0000-4000-8000-000000000001','Casa de Navi importaciones'),
-            ('{OTHER_GROUP}','{OTHER}','72000000-0000-4000-8000-000000000003','Otra casa');
-          insert into navi_economy.scope(group_id) values ('{GROUP}');
-          insert into public.invoices (id,user_id,expense_group_id,filename,amount_cents)
-            values ('{OTHER_INVOICE}','{OTHER}','{OTHER_GROUP}','original.pdf',999);
+            ('{GROUP}','{OWNER}','{DEMO_DWELLING}','Importaciones de prueba'),
+            ('{OTHER_GROUP}','{OWNER}','{REAL_DWELLING}','Otra casa de la misma cuenta'),
+            ('{OTHER_DEMO_GROUP}','{OWNER}','{DEMO_DWELLING}','Grupo no aprobado de la demo'),
+            ('{OTHER_OWNER_GROUP}','{OTHER}','72000000-0000-4000-8000-000000000003','Otra cuenta');
+          do $$
+          begin
+            begin
+              insert into navi_economy.scope(owner_id, dwelling_id, group_id)
+                values ('{OWNER}', '{DEMO_DWELLING}', '{OTHER_GROUP}');
+              raise exception 'mixed dwelling and group entered scope';
+            exception when foreign_key_violation then null;
+            end;
+            begin
+              insert into navi_economy.scope(owner_id, dwelling_id, group_id)
+                values ('{OWNER}', '72000000-0000-4000-8000-000000000003', '{OTHER_OWNER_GROUP}');
+              raise exception 'foreign owner and group entered scope';
+            exception when foreign_key_violation then null;
+            end;
+          end
+          $$;
+          insert into navi_economy.scope(id,owner_id,dwelling_id,group_id)
+            values ('{SCOPE}','{OWNER}','{DEMO_DWELLING}','{GROUP}');
+          do $$
+          begin
+            update navi_economy.scope set dwelling_id = '{REAL_DWELLING}', group_id = '{OTHER_GROUP}';
+            raise exception 'existing scope was retargeted';
+          exception when check_violation then null;
+          end
+          $$;
+          insert into public.invoices
+            (id,user_id,expense_group_id,filename,amount_cents,issued_on,email_source) values
+            ('{OTHER_INVOICE}','{OWNER}','{OTHER_GROUP}','original.pdf',999,'2026-11-01',null),
+            ('{OTHER_DEMO_INVOICE}','{OWNER}','{OTHER_DEMO_GROUP}','other-group.pdf',567,'2026-11-01',null),
+            ('{MANUAL_INVOICE}','{OWNER}','{GROUP}','manual.pdf',234,'2026-11-01',null),
+            ('{OTHER_ORIGIN}','{OWNER}','{GROUP}','external.pdf',888,'2026-11-01',
+              '{hashlib.sha256(b'first').hexdigest()}');
         """)
         address = docker(['port',CONTAINER,'5432/tcp'])
-        with socket.socket() as sock:
-            sock.bind(('127.0.0.1', 0))
-            port = sock.getsockname()[1]
-        worker = subprocess.Popen(['deno','run','--frozen',
-            '--config=supabase/functions/navi-economy-import/deno.json',
-            '--allow-env','--allow-net=127.0.0.1','supabase/functions/navi-economy-import/index.ts'],
-            cwd=ROOT, env={**os.environ,
-                'NAVI_ECONOMY_DATABASE_URL':f'postgres://hestia_navi_economy:{password}@{address}/postgres',
-                'NAVI_ECONOMY_LISTEN_HOST':'127.0.0.1','NAVI_ECONOMY_LISTEN_PORT':str(port),
-                'SUPABASE_URL':f'http://127.0.0.1:{auth.server_port}','SUPABASE_ANON_KEY':'synthetic-key'},
-            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+        def start_worker(dwelling, group):
+            with socket.socket() as sock:
+                sock.bind(('127.0.0.1', 0))
+                port = sock.getsockname()[1]
+            process = subprocess.Popen(['deno','run','--frozen',
+                '--config=supabase/functions/navi-economy-import/deno.json',
+                '--allow-env','--allow-net=127.0.0.1','supabase/functions/navi-economy-import/index.ts'],
+                cwd=ROOT, env={**os.environ,
+                    'NAVI_ECONOMY_DATABASE_URL':f'postgres://hestia_navi_economy:{password}@{address}/postgres',
+                    'NAVI_ECONOMY_LISTEN_HOST':'127.0.0.1','NAVI_ECONOMY_LISTEN_PORT':str(port),
+                    'NAVI_ECONOMY_DWELLING_ID':dwelling, 'NAVI_ECONOMY_GROUP_ID':group,
+                    'SUPABASE_URL':f'http://127.0.0.1:{auth.server_port}','SUPABASE_ANON_KEY':'synthetic-key'},
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            return process, port
+
+        worker, port = start_worker(DEMO_DWELLING, GROUP)
         wait_for(lambda: post(port, 'reader.test.jwt', 'dashboard', 200))
-        verify(port)
+        token, invoice = verify(port)
+        worker.terminate()
+        worker.wait(timeout=10)
+        worker, wrong_port = start_worker(REAL_DWELLING, OTHER_GROUP)
+        wait_for(lambda: post(wrong_port, 'reader.test.jwt', 'dashboard', 403))
+        post(wrong_port, token, 'get', 403, id=invoice)
+        post(wrong_port, secrets.token_urlsafe(32), 'request', 403)
+        print('Wrong runtime pins to another dwelling/group of the same owner fail closed.')
     finally:
         if worker:
             worker.terminate()

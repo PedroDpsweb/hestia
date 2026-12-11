@@ -18,7 +18,7 @@ en loopback. El servicio de Auth se simula con dos identidades sintéticas. Las
 operaciones del piloto se ejecutan por HTTP. Comprueba el estado de Economía
 antes y después de adjuntar un original, reintentos concurrentes, dos altas,
 cuota diaria, notificaciones sin evidencia suficiente, rechazo, revocación,
-caducidad y el aislamiento de otras viviendas. Los fixtures SQL se reservan
+caducidad y el aislamiento de una vivienda real y otra de ejemplo de la misma cuenta. Los fixtures SQL se reservan
 a la preparación y a las comprobaciones del entorno de prueba.
 
 El proyecto mantiene también las pruebas de [la API anterior](demo-navi-expenses.md)
@@ -26,12 +26,21 @@ y las pruebas de Angular mediante `pnpm test` desde `frontend/`.
 
 ## Preparación de un entorno autorizado
 
-Un administrador aplica la migración del piloto en un entorno autorizado donde
-ya existe el espacio sintético de Navi, separado de las viviendas personales,
-y su lector aprobado en `navi_pilot.scope`. Se vincula un solo grupo de
-`public.expense_groups` de esa vivienda mediante `navi_economy.scope.group_id`.
-El rol comprueba que el grupo pertenece a la vivienda y al propietario de
-ese ámbito, aunque un operador configure por error un ID ajeno.
+Un administrador aplica la migración en un entorno autorizado. Pedro identifica
+en su Economía normal la vivienda de ejemplo y el grupo que quiere autorizar.
+El operador registra exclusivamente los UUID de esa vivienda, ese grupo y el
+usuario de Pedro en `navi_economy.scope` mediante `dwelling_id`, `group_id` y
+`owner_id`. El vínculo es inmutable y la clave compuesta exige que correspondan
+al mismo grupo de la misma vivienda y cuenta. El ámbito empieza apagado y sus
+importaciones conservan la procedencia de ese ámbito.
+
+En la configuración de la función se fijan de forma independiente
+`NAVI_ECONOMY_DWELLING_ID` y `NAVI_ECONOMY_GROUP_ID` con los UUID verificados
+por Pedro al abrir el grupo en Economía. Si difieren de los UUID provisionados
+en la base, la función devuelve `403` antes de consultar facturas o aceptar una
+solicitud. Este cotejo precisa identificar los UUID correctos por separado. Una
+configuración autorizada por error en ambos sitios no se puede desambiguar por
+nombre de vivienda o correo. El piloto anterior no participa en este permiso.
 
 El operador habilita el login de base de datos dedicado `hestia_navi_economy`
 y guarda su URI en `NAVI_ECONOMY_DATABASE_URL`, como secreto de la función.
@@ -41,8 +50,9 @@ El rol comienza con `NOLOGIN`; la migración no guarda credenciales. El
 operador prepara el backend una vez mediante las herramientas de administración
 de Supabase. La sesión de aprobación de Pedro no requiere acceso al Mac.
 
-Pedro abre `/demo/navi-economy` con el login habitual, abre el interruptor y
-aprueba el identificador que comunica la ejecución de Navi. Cuando termine,
+Pedro abre `/demo/navi-economy` con el login habitual, comprueba el enlace y
+los IDs del destino en su Economía normal, abre el interruptor y aprueba el
+identificador que comunica la ejecución de Navi para ese destino. Cuando termine,
 puede revocar una aprobación concreta o cerrar el acceso para retirar las
 solicitudes abiertas. El panel muestra solo los importes importados de esa Casa,
 por mes de período, y permite descargar un PDF únicamente si existe.

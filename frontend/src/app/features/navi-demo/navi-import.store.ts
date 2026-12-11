@@ -13,6 +13,8 @@ interface ImportItem {
 
 interface ImportDashboard {
   enabled: boolean;
+  dwelling_id: string;
+  group_id: string;
   requests: { id: string; state: 'pending' | 'approved'; expires_at: string }[];
   items: ImportItem[];
   totals: Record<string, number>;
@@ -26,7 +28,15 @@ interface NaviImportState {
 
 export class NaviImportOperation {
   static readonly type = '[Navi Economy] Run operation';
-  constructor(readonly input: { action: string; id?: string; enabled?: boolean }) {}
+  constructor(
+    readonly input: {
+      action: string;
+      id?: string;
+      enabled?: boolean;
+      dwelling_id?: string;
+      group_id?: string;
+    },
+  ) {}
 }
 
 @State<NaviImportState>({

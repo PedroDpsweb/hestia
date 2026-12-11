@@ -13,5 +13,8 @@
   "totals": "Imported cost by month",
   "withPdf": "With PDF",
   "emailEvidence": "Confirmed by email",
-  "download": "Download PDF"
+  "download": "Download PDF",
+  "openEconomy": "Check the group in Economy",
+  "dwellingId": "Approved dwelling ID",
+  "groupId": "Approved group ID"
 }
