@@ -9,6 +9,7 @@
     "unavailable": "This record is unavailable."
   },
   "summary": {
+    "missingInvoices": "Invoices missing",
     "title": "Economy",
     "interval": "Period",
     "month": "Month",
@@ -28,6 +29,13 @@
     "hasInvoices": "This expense has invoices and cannot be deleted."
   },
   "invoice": {
+    "missingOriginal": "No invoice attached",
+    "notice": "Invoice notice",
+    "noticeHelp": "Confirmed by email. Counts toward the period cost. It does not confirm payment.",
+    "noticeRequired": "Enter a provider, amount and period dates.",
+    "noticeConflict": "This provider already has a notice for the same period with a different amount.",
+    "attachOriginal": "Attach original PDF",
+    "originalConflict": "This notice already has a different original.",
     "emailEvidence": "Confirmed by email",
     "title": "Invoices",
     "empty": "There are no invoices yet.",

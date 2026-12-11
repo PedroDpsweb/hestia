@@ -9,6 +9,7 @@
     "unavailable": "Este registro no está disponible."
   },
   "summary": {
+    "missingInvoices": "Faltan facturas",
     "title": "Economía",
     "interval": "Período",
     "month": "Mes",
@@ -28,6 +29,13 @@
     "hasInvoices": "Este gasto tiene facturas y no se puede borrar."
   },
   "invoice": {
+    "missingOriginal": "Sin adjuntar factura",
+    "notice": "Aviso de factura",
+    "noticeHelp": "Confirmado por correo. Suma al coste del período. No acredita el pago.",
+    "noticeRequired": "Indica proveedor, importe y fechas del período.",
+    "noticeConflict": "Ya hay un aviso del proveedor para ese período con otro importe.",
+    "attachOriginal": "Adjuntar PDF original",
+    "originalConflict": "Este aviso ya tiene un original distinto.",
     "emailEvidence": "Confirmado por correo",
     "title": "Facturas",
     "empty": "Todavía no hay facturas.",

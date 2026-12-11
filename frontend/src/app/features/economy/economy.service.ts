@@ -3,7 +3,7 @@ import { SupabaseService } from '@kernel/supabase/services/supabase.service';
 import { EconomyDwelling, ExpenseGroup, Invoice, InvoiceDetails } from './economy.model';
 
 const invoiceColumns =
-  'id,expense_group_id,filename,provider,issued_on,period_start,period_end,amount_cents,navi_economy_scope_id';
+  'id,expense_group_id,filename,provider,issued_on,period_start,period_end,amount_cents,navi_economy_scope_id,owner_email_notice,invoice_notice_originals(filename,sha256)';
 const maxPdfBytes = 10 * 1024 * 1024;
 
 @Injectable()
@@ -30,7 +30,12 @@ export class EconomyService {
           .range(start, end),
       ),
       this.readPages<Invoice>((start, end) =>
-        this.client.from('invoices').select(invoiceColumns).order('id').range(start, end),
+        this.client
+          .from('invoices')
+          .select(invoiceColumns)
+          .order('id')
+          .range(start, end)
+          .overrideTypes<Invoice[], { merge: false }>(),
       ),
     ]);
     return { dwellings, groups, invoices };
@@ -89,8 +94,7 @@ export class EconomyService {
   }
 
   async createInvoice(groupId: string, file: File, details: InvoiceDetails): Promise<Invoice> {
-    const signature = new TextDecoder().decode(await file.slice(0, 5).arrayBuffer());
-    if (signature !== '%PDF-' || file.size > maxPdfBytes) throw new Error('Invalid PDF');
+    await this.validatePdf(file);
     const id = crypto.randomUUID();
     const path = await this.invoicePath(id);
     const { error: uploadError } = await this.bucket.upload(path, file, {
@@ -103,7 +107,8 @@ export class EconomyService {
       .from('invoices')
       .insert({ id, expense_group_id: groupId, filename: file.name, ...details })
       .select(invoiceColumns)
-      .single();
+      .single()
+      .overrideTypes<Invoice, { merge: false }>();
     if (!error) return data;
 
     // Confirm the insert did not commit before deleting its file after a transport error.
@@ -111,10 +116,67 @@ export class EconomyService {
       .from('invoices')
       .select(invoiceColumns)
       .eq('id', id)
-      .maybeSingle();
+      .maybeSingle()
+      .overrideTypes<Invoice, { merge: false }>();
     if (existing.data) return existing.data;
     if (!existing.error) await this.bucket.remove([path]);
     throw error;
+  }
+
+  async createNotice(groupId: string, details: InvoiceDetails): Promise<Invoice> {
+    const { data, error } = await this.client.rpc('register_invoice_notice', {
+      target_group: groupId,
+      supplier: details.provider,
+      start_date: details.period_start,
+      end_date: details.period_end,
+      cents: details.amount_cents,
+    });
+    if (error?.code === '23505') throw new Error('economy.invoice.noticeConflict');
+    if (error) throw error;
+    return this.getInvoice(data);
+  }
+
+  async attachNoticeOriginal(id: string, file: File): Promise<Invoice> {
+    await this.validatePdf(file);
+    const bytes = new Uint8Array(await crypto.subtle.digest('SHA-256', await file.arrayBuffer()));
+    const sha256 = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+    const path = await this.invoicePath(id, sha256);
+
+    // A previous upload may have succeeded even if the response or link was lost.
+    // Only the database may link an existing object at this immutable path.
+    const { error: uploadError } = await this.bucket.upload(path, file, {
+      contentType: 'application/pdf',
+      upsert: false,
+    });
+    const { error } = await this.client
+      .from('invoice_notice_originals')
+      .upsert(
+        { invoice_id: id, sha256, filename: file.name },
+        { onConflict: 'invoice_id', ignoreDuplicates: true },
+      );
+    if (error) throw uploadError ?? error;
+    const invoice = await this.getInvoice(id);
+    if (invoice.invoice_notice_originals?.sha256 !== sha256) {
+      throw new Error('economy.invoice.originalConflict');
+    }
+    return invoice;
+  }
+
+  private async getInvoice(id: string): Promise<Invoice> {
+    const { data, error } = await this.client
+      .from('invoices')
+      .select(invoiceColumns)
+      .eq('id', id)
+      .single()
+      .overrideTypes<Invoice, { merge: false }>();
+    if (error) throw error;
+    return data;
+  }
+
+  private async validatePdf(file: File): Promise<void> {
+    const signature = new TextDecoder().decode(await file.slice(0, 5).arrayBuffer());
+    if (signature !== '%PDF-' || file.size > maxPdfBytes)
+      throw new Error('economy.invoice.fileError');
   }
 
   async updateInvoice(id: string, details: InvoiceDetails): Promise<Invoice> {
@@ -123,13 +185,16 @@ export class EconomyService {
       .update(details)
       .eq('id', id)
       .select(invoiceColumns)
-      .single();
+      .single()
+      .overrideTypes<Invoice, { merge: false }>();
     if (error) throw error;
     return data;
   }
 
   async download(invoice: Invoice): Promise<void> {
-    if (!invoice.filename) return;
+    const original = invoice.invoice_notice_originals;
+    const filename = original?.filename ?? invoice.filename;
+    if (!filename) return;
     if (invoice.navi_economy_scope_id) {
       const { data, error } = await this.client.rpc('economy_original', {
         target_invoice: invoice.id,
@@ -137,16 +202,14 @@ export class EconomyService {
       if (error || typeof data !== 'string') throw error ?? new Error('Missing PDF');
       const bytes = Uint8Array.from(atob(data), (character) => character.charCodeAt(0));
       const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
-      this.triggerDownload(url, invoice.filename);
+      this.triggerDownload(url, filename);
       setTimeout(() => URL.revokeObjectURL(url), 1000);
       return;
     }
-    const path = await this.invoicePath(invoice.id);
-    const { data, error } = await this.bucket.createSignedUrl(path, 60, {
-      download: invoice.filename,
-    });
+    const path = await this.invoicePath(invoice.id, original?.sha256);
+    const { data, error } = await this.bucket.createSignedUrl(path, 60, { download: filename });
     if (error) throw error;
-    this.triggerDownload(data.signedUrl, invoice.filename);
+    this.triggerDownload(data.signedUrl, filename);
   }
 
   private triggerDownload(url: string, filename: string) {
@@ -157,10 +220,12 @@ export class EconomyService {
     link.click();
   }
 
-  private async invoicePath(id: string): Promise<string> {
+  private async invoicePath(id: string, sha256?: string): Promise<string> {
     const { data, error } = await this.client.auth.getUser();
     if (error) throw error;
     if (!data.user) throw new Error('No authenticated owner');
-    return [data.user.id, 'invoices', id + '.pdf'].join('/');
+    return sha256
+      ? [data.user.id, 'invoice-notices', id, sha256 + '.pdf'].join('/')
+      : [data.user.id, 'invoices', id + '.pdf'].join('/');
   }
 }

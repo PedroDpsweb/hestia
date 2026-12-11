@@ -22,17 +22,26 @@ export interface Invoice extends InvoiceDetails {
   expense_group_id: string;
   filename: string | null;
   navi_economy_scope_id?: string | null;
+  owner_email_notice?: boolean;
+  invoice_notice_originals?: { filename: string; sha256: string } | null;
+}
+
+export function invoiceInPeriod(invoice: Invoice, period: string): boolean {
+  const date =
+    invoice.owner_email_notice || invoice.navi_economy_scope_id
+      ? invoice.period_start
+      : invoice.issued_on;
+  return date?.startsWith(period) ?? false;
+}
+
+export function invoiceFilename(invoice: Invoice): string | null {
+  return invoice.invoice_notice_originals?.filename ?? invoice.filename;
 }
 
 export function billedCents(invoices: Invoice[], period: string): number {
   return invoices.reduce(
     (total, invoice) =>
-      total +
-      ((invoice.navi_economy_scope_id ? invoice.period_start : invoice.issued_on)?.startsWith(
-        period,
-      )
-        ? (invoice.amount_cents ?? 0)
-        : 0),
+      total + (invoiceInPeriod(invoice, period) ? (invoice.amount_cents ?? 0) : 0),
     0,
   );
 }

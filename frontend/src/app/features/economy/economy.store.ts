@@ -1,13 +1,16 @@
 import { Injectable, inject } from '@angular/core';
 import { Action, State, StateContext } from '@ngxs/store';
 import {
+  AttachInvoiceOriginal,
   CreateExpenseGroup,
   DeleteExpenseGroup,
   DownloadInvoice,
   LoadEconomy,
   RenameExpenseGroup,
   SaveInvoice,
+  SaveInvoiceNotice,
 } from './economy.actions';
+import { Invoice } from './economy.model';
 import { EconomyService } from './economy.service';
 import { EconomyState, initialEconomyState } from './economy.state';
 
@@ -63,9 +66,33 @@ export class EconomyStore {
       const invoice = invoiceId
         ? await this.service.updateInvoice(invoiceId, details)
         : await this.service.createInvoice(groupId, file!, details);
-      context.patchState({
-        invoices: [...context.getState().invoices.filter((row) => row.id !== invoice.id), invoice],
-      });
+      this.rememberInvoice(context, invoice);
+    });
+  }
+
+  @Action(SaveInvoiceNotice)
+  async saveInvoiceNotice(context: StateContext<EconomyState>, action: SaveInvoiceNotice) {
+    await this.save(context, async () => {
+      this.rememberInvoice(
+        context,
+        await this.service.createNotice(action.groupId, action.details),
+      );
+    });
+  }
+
+  @Action(AttachInvoiceOriginal)
+  async attachInvoiceOriginal(context: StateContext<EconomyState>, action: AttachInvoiceOriginal) {
+    await this.save(context, async () => {
+      this.rememberInvoice(
+        context,
+        await this.service.attachNoticeOriginal(action.invoiceId, action.file),
+      );
+    });
+  }
+
+  private rememberInvoice(context: StateContext<EconomyState>, invoice: Invoice): void {
+    context.patchState({
+      invoices: [...context.getState().invoices.filter((row) => row.id !== invoice.id), invoice],
     });
   }
 

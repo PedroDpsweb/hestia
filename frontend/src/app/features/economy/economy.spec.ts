@@ -194,6 +194,11 @@ describe('Economy', () => {
       { ...home, cents: 4210 },
       { ...demo, cents: 2345 },
     ]);
+    expect(page.summary().missingOriginal).toBe(true);
+    page.month.setValue('2026-12');
+    expect(page.summary().missingOriginal).toBe(false);
+    page.month.setValue('2026-11');
+    harness.detectChanges();
     const demoRow = harness.routeNativeElement
       ?.querySelector('a[href="/economy/dwellings/garage"]')
       ?.closest('li');
@@ -256,6 +261,7 @@ describe('Economy', () => {
         { ...garage, cents: 3200 },
       ],
       total: 9620,
+      missingOriginal: false,
     });
     summary.interval.setValue('year');
     summary.year.setValue(2026);

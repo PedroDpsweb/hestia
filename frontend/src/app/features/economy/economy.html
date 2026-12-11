@@ -14,7 +14,11 @@
   }
   @if (page().error; as error) {
     <p role="alert" class="space-flow-item error">
-      {{ error === 'economy.group.hasInvoices' ? (error | transloco) : error }}
+      {{
+        error === 'economy.group.hasInvoices' || error.startsWith('economy.invoice.')
+          ? (error | transloco)
+          : error
+      }}
     </p>
   }
   @if (page().request === 'failed') {
@@ -51,6 +55,9 @@
         {{ 'economy.summary.total' | transloco }}
         <strong>{{ summary().total / 100 | currency: 'EUR' }}</strong>
       </p>
+      @if (summary().missingOriginal) {
+        <p role="status">{{ 'economy.summary.missingInvoices' | transloco }}</p>
+      }
       <p>{{ 'economy.summary.basis' | transloco }}</p>
       <ul class="cards record-list">
         @for (property of summary().dwellings; track property.id) {
@@ -104,6 +111,9 @@
                   <div class="record-sort-content space-card-navigation">
                     <div class="space-card-summary">
                       <h2 class="font-semibold">{{ expense.name }}</h2>
+                      @if (groupsMissingOriginals().has(expense.id)) {
+                        <p>{{ 'economy.invoice.missingOriginal' | transloco }}</p>
+                      }
                     </div>
                     <a
                       mat-flat-button
@@ -140,11 +150,16 @@
         <h2>{{ 'economy.invoice.title' | transloco }}</h2>
         <ul class="cards record-list">
           @for (invoice of invoices(); track invoice.id) {
+            @let filename = invoiceFilename(invoice);
             <li class="record">
               <div>
-                <strong>{{
-                  invoice.filename ?? ('economy.invoice.emailEvidence' | transloco)
-                }}</strong>
+                <strong>{{ filename ?? ('economy.invoice.emailEvidence' | transloco) }}</strong>
+                @if (!filename) {
+                  <div>{{ 'economy.invoice.missingOriginal' | transloco }}</div>
+                }
+                @if (filename && invoice.owner_email_notice) {
+                  <div>{{ 'economy.invoice.emailEvidence' | transloco }}</div>
+                }
                 @if (invoice.provider) {
                   <div>{{ invoice.provider }}</div>
                 }
@@ -159,39 +174,70 @@
                 }
               </div>
               <div class="fields">
-                @if (invoice.filename) {
+                @if (filename) {
                   <button
                     mat-button
                     type="button"
                     [disabled]="page().isSaving"
                     (click)="download(invoice)"
                     [attr.aria-label]="
-                      'economy.invoice.downloadNamed' | transloco: { name: invoice.filename }
+                      'economy.invoice.downloadNamed' | transloco: { name: filename }
                     "
                   >
                     {{ 'economy.invoice.download' | transloco }}
                   </button>
                 }
-                <button
-                  mat-button
-                  type="button"
-                  [disabled]="page().isSaving"
-                  (click)="editInvoice(invoice)"
-                >
-                  {{ 'economy.invoice.edit' | transloco }}
-                </button>
+                @if (!invoice.owner_email_notice || !filename) {
+                  <button
+                    mat-button
+                    type="button"
+                    [disabled]="page().isSaving"
+                    (click)="editInvoice(invoice)"
+                  >
+                    {{
+                      (invoice.owner_email_notice
+                        ? 'economy.invoice.attachOriginal'
+                        : 'economy.invoice.edit'
+                      ) | transloco
+                    }}
+                  </button>
+                }
               </div>
             </li>
           } @empty {
             <li class="record">{{ 'economy.invoice.empty' | transloco }}</li>
           }
         </ul>
-        <h2>{{ (editing() ? 'economy.invoice.edit' : 'economy.invoice.add') | transloco }}</h2>
+        @if (!editing() && !noticeMode()) {
+          <button
+            mat-stroked-button
+            type="button"
+            [disabled]="page().isSaving"
+            (click)="openNotice()"
+          >
+            {{ 'economy.invoice.notice' | transloco }}
+          </button>
+        }
+        <h2>
+          {{
+            (attachingOriginal()
+              ? 'economy.invoice.attachOriginal'
+              : noticeMode()
+                ? 'economy.invoice.notice'
+                : editing()
+                  ? 'economy.invoice.edit'
+                  : 'economy.invoice.add'
+            ) | transloco
+          }}
+        </h2>
+        @if (noticeMode()) {
+          <p>{{ 'economy.invoice.noticeHelp' | transloco }}</p>
+        }
         @if (editing(); as invoice) {
           <p>{{ invoice.filename ?? ('economy.invoice.emailEvidence' | transloco) }}</p>
         }
         <form class="invoice-form" [formGroup]="invoiceForm" (ngSubmit)="saveInvoice()">
-          @if (!editing()) {
+          @if (attachingOriginal() || (!editing() && !noticeMode())) {
             <div class="invoice-file">
               <input
                 #invoiceFile
@@ -213,28 +259,37 @@
               <span class="invoice-file-name" aria-live="polite">{{ file()?.name }}</span>
             </div>
           }
-          <div class="invoice-fields">
-            <label
-              >{{ 'economy.invoice.provider' | transloco }}
-              <input formControlName="provider" maxlength="120"
-            /></label>
-            <label
-              >{{ 'economy.invoice.issuedOn' | transloco }}
-              <input type="date" formControlName="issuedOn"
-            /></label>
-            <label
-              >{{ 'economy.invoice.periodStart' | transloco }}
-              <input type="date" formControlName="periodStart"
-            /></label>
-            <label
-              >{{ 'economy.invoice.periodEnd' | transloco }}
-              <input type="date" formControlName="periodEnd"
-            /></label>
-            <label
-              >{{ 'economy.invoice.amount' | transloco }}
-              <input type="number" min="0" max="999999999.99" step="0.01" formControlName="amount"
-            /></label>
-          </div>
+          @if (!attachingOriginal()) {
+            <div class="invoice-fields">
+              <label
+                >{{ 'economy.invoice.provider' | transloco }}
+                <input formControlName="provider" maxlength="120"
+              /></label>
+              @if (!noticeMode()) {
+                <label
+                  >{{ 'economy.invoice.issuedOn' | transloco }}
+                  <input type="date" formControlName="issuedOn"
+                /></label>
+              }
+              <label
+                >{{ 'economy.invoice.periodStart' | transloco }}
+                <input type="date" formControlName="periodStart"
+              /></label>
+              <label
+                >{{ 'economy.invoice.periodEnd' | transloco }}
+                <input type="date" formControlName="periodEnd"
+              /></label>
+              <label
+                >{{ 'economy.invoice.amount' | transloco }}
+                <input
+                  type="number"
+                  min="0"
+                  max="999999999.99"
+                  step="0.01"
+                  formControlName="amount"
+              /></label>
+            </div>
+          }
           @if (formError(); as error) {
             <p role="alert">{{ error | transloco }}</p>
           }
@@ -244,9 +299,12 @@
               type="submit"
               [disabled]="page().isSaving || invoiceForm.invalid"
             >
-              {{ (editing() ? 'economy.invoice.save' : 'economy.invoice.add') | transloco }}
+              {{
+                (editing() || noticeMode() ? 'economy.invoice.save' : 'economy.invoice.add')
+                  | transloco
+              }}
             </button>
-            @if (editing()) {
+            @if (editing() || noticeMode()) {
               <button
                 mat-button
                 type="button"
@@ -278,7 +336,11 @@
   </h2>
   @if (groupDialog.open && page().error; as error) {
     <p role="alert" class="error">
-      {{ error === 'economy.group.hasInvoices' ? (error | transloco) : error }}
+      {{
+        error === 'economy.group.hasInvoices' || error.startsWith('economy.invoice.')
+          ? (error | transloco)
+          : error
+      }}
     </p>
   }
   <form [formGroup]="groupForm" (ngSubmit)="saveGroup()">
@@ -316,7 +378,11 @@
   </p>
   @if (deleteDialog.open && page().error; as error) {
     <p role="alert" class="error">
-      {{ error === 'economy.group.hasInvoices' ? (error | transloco) : error }}
+      {{
+        error === 'economy.group.hasInvoices' || error.startsWith('economy.invoice.')
+          ? (error | transloco)
+          : error
+      }}
     </p>
   }
   <div class="detail-actions">
