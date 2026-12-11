@@ -5,6 +5,7 @@
     "automationEmpty": "Todavía no hay dispositivos en esta vista."
   },
   "list": {
+    "historicalTotal": "Total histórico",
     "detailNamed": "Detalle de {{name}}",
     "title": "Viviendas",
     "add": "Añadir vivienda",

@@ -5,6 +5,7 @@
     "automationEmpty": "There are no devices in this view yet."
   },
   "list": {
+    "historicalTotal": "Historical total",
     "detailNamed": "Details for {{name}}",
     "title": "Dwellings",
     "add": "Add dwelling",

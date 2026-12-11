@@ -9,6 +9,7 @@
     "unavailable": "This record is unavailable."
   },
   "summary": {
+    "historicalTotal": "Historical total",
     "missingInvoices": "Invoices missing",
     "title": "Economy",
     "interval": "Period",

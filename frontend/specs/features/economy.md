@@ -19,6 +19,10 @@ _Status: requires author review_
   «Cargar archivo» abre el selector de PDF y muestra el nombre elegido. En móvil,
   los campos y las acciones quedan en filas separadas. El PDF original se descarga
   desde el historial con un enlace firmado.
+- Las tarjetas y las fichas de gastos y viviendas en Economía muestran su total
+  histórico cuando se han cargado los importes. Incluye cada factura o aviso
+  confirmado una sola vez, aunque se adjunte su PDF después. Sin importes
+  registrados, el total histórico es cero.
 - El resumen suma por mes o año natural para cada vivienda y para todas juntas.
   Las facturas ordinarias cuentan por fecha de emisión cuando tienen importe y fecha.
   Los avisos confirmados por correo cuentan por inicio del período, incluso si

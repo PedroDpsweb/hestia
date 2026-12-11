@@ -141,3 +141,6 @@ Las operaciones respetan la propiedad y la jerarquía de la vivienda.
 
 La presentación de Viviendas y Estancias sigue los [criterios de Hogar](../design-system.md#hogar-en-viviendas-y-estancias).
 El selector de planta y las tarjetas siguen el modo activo.
+
+En el listado de Viviendas abierto desde [Economía](economy.md), cada tarjeta
+muestra su total histórico cuando se han cargado los importes.

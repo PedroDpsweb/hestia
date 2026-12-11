@@ -33,6 +33,7 @@ import {
   ExpenseGroup,
   Invoice,
   billedCents,
+  economyHistoricalTotals,
   invoiceFilename,
   invoiceInPeriod,
 } from './economy.model';
@@ -99,6 +100,10 @@ export class Economy {
       ),
   );
   readonly invoiceFilename = invoiceFilename;
+  readonly historicalTotals = computed(() => {
+    const { groups, invoices, request, error } = this.page();
+    return request === 'ready' && !error ? economyHistoricalTotals(groups, invoices) : null;
+  });
   readonly groupsMissingOriginals = computed(
     () =>
       new Set(

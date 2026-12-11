@@ -28,6 +28,36 @@ describe('Hestia navigation', () => {
   const roomPath = dwellingPath + '/floors/' + floorId + '/rooms/room-id';
   let listedDwellings: (typeof dwelling)[];
   let dwellingRemoved: boolean;
+  const electricity = { id: 'synthetic-electricity', name: 'Luz', dwelling_id: dwelling.id };
+  const internet = { id: 'synthetic-internet', name: 'Internet', dwelling_id: dwelling.id };
+  const emptyGroup = { id: 'synthetic-empty', name: 'Sin facturas', dwelling_id: dwelling.id };
+  const economyInvoices = [
+    {
+      id: 'ordinary',
+      expense_group_id: electricity.id,
+      amount_cents: 4210,
+      issued_on: '2026-11-10',
+      filename: 'luz.pdf',
+    },
+    {
+      id: 'notice',
+      expense_group_id: electricity.id,
+      amount_cents: 2390,
+      period_start: '2026-10-01',
+      owner_email_notice: true,
+      filename: null,
+    },
+    {
+      id: 'original-linked',
+      expense_group_id: internet.id,
+      amount_cents: 1450,
+      period_start: '2026-12-01',
+      owner_email_notice: true,
+      filename: null,
+      invoice_notice_originals: { filename: 'internet.pdf', sha256: '0'.repeat(64) },
+    },
+  ];
+  let economyReadFails: boolean;
   let rooms: { id: string; name: string }[];
   const readDemo = vi.fn();
   const rpc = vi.fn((name: string) =>
@@ -51,6 +81,25 @@ describe('Hestia navigation', () => {
     onUserChange: vi.fn(),
   };
   const from = vi.fn((table: string) => {
+    const paged = (data: object[]) => ({
+      order: () => ({ range: async () => ({ data, error: null }) }),
+    });
+    if (table === 'expense_groups')
+      return { select: () => paged([electricity, internet, emptyGroup]) };
+    if (table === 'invoices') {
+      return {
+        select: () => ({
+          order: () => ({
+            range: () => ({
+              overrideTypes: async () =>
+                economyReadFails
+                  ? { data: null, error: new Error('Synthetic failure') }
+                  : { data: economyInvoices, error: null },
+            }),
+          }),
+        }),
+      };
+    }
     const result = {
       data:
         table === 'documents' ? [document, secondDocument] : dwellingRemoved ? [] : listedDwellings,
@@ -84,6 +133,7 @@ describe('Hestia navigation', () => {
                   }),
                 }
             : {
+                ...paged(result.data),
                 eq: () => ({
                   is: () => ({
                     single: () => ({ throwOnError: async () => ({ data: dwelling }) }),
@@ -171,6 +221,7 @@ describe('Hestia navigation', () => {
     dwelling.name = 'Vivienda de prueba';
     dwelling.cadastral_reference = null;
     dwellingRemoved = false;
+    economyReadFails = false;
     listedDwellings = [dwelling];
     TestBed.configureTestingModule({
       providers: [
@@ -179,12 +230,15 @@ describe('Hestia navigation', () => {
         provideTransloco({ config: { availableLangs: ['es'], defaultLang: 'es', prodMode: true } }),
         { provide: TRANSLOCO_LOADER, useValue: loader },
         { provide: AuthService, useValue: auth },
-        { provide: SupabaseService, useValue: { client: { from, rpc } } },
+        {
+          provide: SupabaseService,
+          useValue: { client: { from, rpc, storage: { from: () => ({}) } } },
+        },
       ],
     });
   });
 
-  it('keeps the same draggable dwellings and ordering in Economy', async () => {
+  it('keeps dwelling order and shows historical totals only on the unfiltered Economy routes', async () => {
     const owner = aSignedInUser();
     const garage = { ...dwelling, id: '10000000-0000-4000-8000-000000000099', name: 'Garaje' };
     const storageKey = 'hestia:card-order:v1:' + owner.id + ':dwellings';
@@ -203,6 +257,7 @@ describe('Hestia navigation', () => {
         expect(visibleOrder()).toEqual([garage.name, dwelling.name]);
       });
 
+      expect(list().querySelector('.historical-total')).toBeNull();
       await harness.navigateByUrl('/economy/dwellings');
       await harness.fixture.whenStable();
       harness.detectChanges();
@@ -219,6 +274,56 @@ describe('Hestia navigation', () => {
         '/economy/dwellings/' + garage.id,
       );
       expect(list().querySelector('.space-breadcrumb a')?.getAttribute('href')).toBe('/economy');
+
+      const amounts = () =>
+        [...harness.routeNativeElement!.querySelectorAll('.historical-total strong')].map((value) =>
+          value.textContent?.trim(),
+        );
+      expect(amounts()).toEqual([
+        expect.stringMatching(/0[.,]00/),
+        expect.stringMatching(/80[.,]50/),
+      ]);
+      await harness.navigateByUrl('/economy/dwellings/' + dwelling.id);
+      await vi.waitFor(() => {
+        harness.detectChanges();
+        expect(amounts()).toEqual([
+          expect.stringMatching(/80[.,]50/),
+          expect.stringMatching(/66[.,]00/),
+          expect.stringMatching(/14[.,]50/),
+          expect.stringMatching(/0[.,]00/),
+        ]);
+      });
+      await harness.navigateByUrl(
+        '/economy/dwellings/' + dwelling.id + '/expenses/' + electricity.id,
+      );
+      await vi.waitFor(() => {
+        harness.detectChanges();
+        expect(amounts()).toEqual([expect.stringMatching(/66[.,]00/)]);
+      });
+
+      await harness.navigateByUrl('/economy');
+      await vi.waitFor(() => {
+        harness.detectChanges();
+        expect(harness.routeNativeElement?.querySelector('input[type="month"]')).not.toBeNull();
+      });
+      const month =
+        harness.routeNativeElement!.querySelector<HTMLInputElement>('input[type="month"]')!;
+      month.value = '2026-11';
+      month.dispatchEvent(new Event('input'));
+      await vi.waitFor(() => {
+        harness.detectChanges();
+        expect(harness.routeNativeElement?.querySelector('.total strong')?.textContent).toMatch(
+          /42[.,]10/,
+        );
+      });
+      expect(amounts()).toEqual([]);
+
+      economyReadFails = true;
+      await harness.navigateByUrl('/economy/dwellings');
+      await harness.fixture.whenStable();
+      harness.detectChanges();
+      expect(visibleOrder()).toEqual([garage.name, dwelling.name]);
+      expect(amounts()).toEqual([]);
     } finally {
       localStorage.removeItem(storageKey);
     }

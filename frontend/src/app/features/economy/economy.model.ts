@@ -45,3 +45,17 @@ export function billedCents(invoices: Invoice[], period: string): number {
     0,
   );
 }
+
+export function economyHistoricalTotals(groups: ExpenseGroup[], invoices: Invoice[]) {
+  const byGroup = new Map<string, number>();
+  const byDwelling = new Map<string, number>();
+
+  for (const { expense_group_id, amount_cents } of invoices) {
+    byGroup.set(expense_group_id, (byGroup.get(expense_group_id) ?? 0) + (amount_cents ?? 0));
+  }
+  for (const { id, dwelling_id } of groups) {
+    byDwelling.set(dwelling_id, (byDwelling.get(dwelling_id) ?? 0) + (byGroup.get(id) ?? 0));
+  }
+
+  return { byGroup, byDwelling };
+}
