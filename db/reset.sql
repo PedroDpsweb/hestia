@@ -4,6 +4,9 @@
 
 begin;
 
+drop function if exists public.navi_demo_expenses();
+drop schema if exists navi_pilot cascade;
+
 drop policy if exists documents_bucket_owner_only on storage.objects;
 
 drop table if exists
@@ -25,5 +28,19 @@ drop function if exists public.delete_dwelling_floor(uuid, uuid, text, uuid[]);
 drop function if exists public.guard_dwelling_floor();
 drop function if exists public.floor_has_linked_data(uuid[]);
 drop function if exists public.list_dwelling_floors(uuid);
+
+do $$
+begin
+  if exists (select 1 from pg_roles where rolname = 'hestia_navi_reader') then
+    revoke usage on schema auth, public from hestia_navi_reader;
+    drop owned by hestia_navi_reader;
+    drop role hestia_navi_reader;
+  end if;
+  if exists (select 1 from pg_roles where rolname = 'hestia_navi') then
+    revoke usage on schema public from hestia_navi;
+    drop role hestia_navi;
+  end if;
+end
+$$;
 
 commit;

@@ -29,9 +29,12 @@ describe('Hestia navigation', () => {
   let listedDwellings: (typeof dwelling)[];
   let dwellingRemoved: boolean;
   let rooms: { id: string; name: string }[];
-  const rpc = vi.fn(() => ({
-    throwOnError: async () => ({ data: [{ id: floorId, name: 'Main floor' }] }),
-  }));
+  const readDemo = vi.fn();
+  const rpc = vi.fn((name: string) =>
+    name === 'navi_demo_expenses'
+      ? readDemo()
+      : { throwOnError: async () => ({ data: [{ id: floorId, name: 'Main floor' }] }) },
+  );
   const document = {
     id: 'document-id',
     title: 'Nota simple sintética.pdf',
@@ -219,6 +222,58 @@ describe('Hestia navigation', () => {
     } finally {
       localStorage.removeItem(storageKey);
     }
+  });
+
+  it('retains the Navi link through sign-in and renders only the read-only demo RPC', async () => {
+    const path = '/demo/navi-expenses';
+    auth.currentUser.mockResolvedValue(null);
+    auth.consumeReturnPath.mockReturnValue(null);
+    const store = TestBed.inject(Store);
+    await firstValueFrom(store.dispatch(new RestoreSession()));
+    const harness = await RouterTestingHarness.create(path);
+    const router = TestBed.inject(Router);
+    expect(router.url).toBe('/sign-in?returnTo=%2Fdemo%2Fnavi-expenses');
+    expect(readDemo).not.toHaveBeenCalled();
+
+    auth.currentUser.mockResolvedValue(aSignedInUser());
+    auth.consumeReturnPath.mockReturnValue(path);
+    readDemo.mockResolvedValue({
+      status: 200,
+      data: [
+        {
+          id: 'demo-expense',
+          kind: 'utility',
+          description: 'Electricidad ficticia',
+          amount: '10.00',
+          currency: 'EUR',
+          period_start: '2026-11-01',
+          period_end: '2026-11-30',
+        },
+      ],
+      error: null,
+    });
+    await firstValueFrom(store.dispatch(new RestoreSession()));
+    await harness.navigateByUrl('/');
+    await vi.waitFor(() => {
+      harness.detectChanges();
+      expect(router.url).toBe(path);
+      expect(harness.routeNativeElement?.textContent).toContain('Demo de gastos de Navi');
+      expect(harness.routeNativeElement?.textContent).toContain('Electricidad ficticia');
+    });
+    expect(rpc).toHaveBeenCalledWith('navi_demo_expenses');
+    expect(from).not.toHaveBeenCalled();
+
+    readDemo.mockResolvedValue({ status: 403, data: null, error: { message: 'Demo unavailable' } });
+    (
+      harness.routeNativeElement?.querySelector('app-navi-demo button') as HTMLButtonElement
+    ).click();
+    await vi.waitFor(() => {
+      harness.detectChanges();
+      expect(harness.routeNativeElement?.textContent).toContain(
+        'no está disponible para esta cuenta',
+      );
+      expect(harness.routeNativeElement?.textContent).not.toContain('Electricidad ficticia');
+    });
   });
 
   it('retains the protected link, then shows the authenticated navigation and owner documents', async () => {

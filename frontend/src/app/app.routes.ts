@@ -39,6 +39,13 @@ export const appRoutes: Routes = [
         loadChildren: () =>
           import('@app/features/economy/economy.routes').then((module) => module.economyRoutes),
       },
+      {
+        path: 'demo/navi-expenses',
+        loadChildren: () =>
+          import('@app/features/navi-demo/navi-demo.routes').then(
+            (module) => module.naviDemoRoutes,
+          ),
+      },
       { path: 'dwelling', pathMatch: 'full', redirectTo: 'dwellings' },
       {
         path: 'documents',

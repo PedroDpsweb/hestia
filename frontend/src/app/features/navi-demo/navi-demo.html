@@ -1,0 +1,50 @@
+<section class="demo" aria-labelledby="demo-title">
+  <h1 id="demo-title">{{ 'naviDemo.title' | transloco }}</h1>
+  <p>{{ 'naviDemo.description' | transloco }}</p>
+
+  @switch (page().request) {
+    @case ('loading') {
+      <p role="status">{{ 'naviDemo.loading' | transloco }}</p>
+    }
+    @case ('unavailable') {
+      <p role="status">{{ 'naviDemo.unavailable' | transloco }}</p>
+    }
+    @case ('failed') {
+      <p role="alert">{{ 'naviDemo.error' | transloco }}</p>
+      <button mat-button type="button" (click)="reload()">
+        {{ 'naviDemo.retry' | transloco }}
+      </button>
+    }
+    @case ('ready') {
+      <h2>{{ 'naviDemo.recent' | transloco }}</h2>
+      @if (page().expenses.length) {
+        <ul class="expenses">
+          @for (expense of page().expenses; track expense.id) {
+            <li class="expense">
+              <div>
+                <strong>{{ expense.description }}</strong>
+                <p>{{ 'naviDemo.kind.' + expense.kind | transloco }}</p>
+                <p>
+                  {{
+                    'naviDemo.period'
+                      | transloco
+                        : {
+                            start: (expense.period_start | date: 'mediumDate' : 'UTC'),
+                            end: (expense.period_end | date: 'mediumDate' : 'UTC'),
+                          }
+                  }}
+                </p>
+              </div>
+              <strong class="amount">{{ expense.amount | currency: expense.currency }}</strong>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p role="status">{{ 'naviDemo.empty' | transloco }}</p>
+      }
+      <button mat-button type="button" (click)="reload()">
+        {{ 'naviDemo.refresh' | transloco }}
+      </button>
+    }
+  }
+</section>

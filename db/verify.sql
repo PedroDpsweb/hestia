@@ -293,6 +293,28 @@ begin
 end
 $$;
 
+reset role;
+
+-- The pilot keeps its control tables private and its data-plane role subject to RLS.
+do $$
+begin
+  if exists (select 1 from pg_roles where rolname in ('hestia_navi', 'hestia_navi_reader') and (rolsuper or rolbypassrls))
+      or has_schema_privilege('anon', 'navi_pilot', 'USAGE')
+      or has_any_column_privilege('authenticated', 'navi_pilot.scope', 'SELECT')
+      or has_table_privilege('authenticated', 'navi_pilot.daily_quota', 'SELECT')
+      or has_function_privilege('anon', 'public.navi_demo_expenses()', 'EXECUTE')
+      or has_any_column_privilege('hestia_navi_reader', 'public.expenses', 'UPDATE')
+      or has_table_privilege('hestia_navi_reader', 'public.expenses', 'DELETE')
+      or has_table_privilege('hestia_navi', 'public.spaces', 'SELECT') then
+    raise exception 'Navi database privileges are too broad';
+  end if;
+  if (select count(*) from pg_class where relnamespace = 'navi_pilot'::regnamespace
+      and relname in ('scope', 'daily_quota') and relrowsecurity and relforcerowsecurity) <> 2 then
+    raise exception 'Navi tables require forced RLS';
+  end if;
+end
+$$;
+
 select 'RLS isolation verified' as result;
 
 rollback;

@@ -1,0 +1,19 @@
+{
+  "title": "Demo de gastos de Navi",
+  "description": "Esta vivienda de demostración contiene gastos ficticios para revisar.",
+  "recent": "Gastos recientes",
+  "loading": "Cargando los gastos de la demo…",
+  "unavailable": "La demo no está disponible para esta cuenta.",
+  "error": "No se pudieron cargar los gastos de la demo.",
+  "empty": "Todavía no hay gastos de ejemplo.",
+  "retry": "Reintentar",
+  "refresh": "Actualizar gastos",
+  "period": "Del {{start}} al {{end}}",
+  "kind": {
+    "tax": "Impuesto",
+    "fee": "Cuota",
+    "utility": "Suministro",
+    "insurance_premium": "Prima de seguro",
+    "other": "Otro"
+  }
+}
