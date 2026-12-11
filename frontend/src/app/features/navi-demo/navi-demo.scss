@@ -30,3 +30,8 @@
 .amount {
   white-space: nowrap;
 }
+
+.target-ids dd {
+  margin-inline-start: 0;
+  overflow-wrap: anywhere;
+}

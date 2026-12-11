@@ -20,13 +20,19 @@ export interface InvoiceDetails {
 export interface Invoice extends InvoiceDetails {
   id: string;
   expense_group_id: string;
-  filename: string;
+  filename: string | null;
+  navi_economy_scope_id?: string | null;
 }
 
 export function billedCents(invoices: Invoice[], period: string): number {
   return invoices.reduce(
     (total, invoice) =>
-      total + (invoice.issued_on?.startsWith(period) ? (invoice.amount_cents ?? 0) : 0),
+      total +
+      ((invoice.navi_economy_scope_id ? invoice.period_start : invoice.issued_on)?.startsWith(
+        period,
+      )
+        ? (invoice.amount_cents ?? 0)
+        : 0),
     0,
   );
 }

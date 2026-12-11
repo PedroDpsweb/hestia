@@ -142,7 +142,9 @@
           @for (invoice of invoices(); track invoice.id) {
             <li class="record">
               <div>
-                <strong>{{ invoice.filename }}</strong>
+                <strong>{{
+                  invoice.filename ?? ('economy.invoice.emailEvidence' | transloco)
+                }}</strong>
                 @if (invoice.provider) {
                   <div>{{ invoice.provider }}</div>
                 }
@@ -157,17 +159,19 @@
                 }
               </div>
               <div class="fields">
-                <button
-                  mat-button
-                  type="button"
-                  [disabled]="page().isSaving"
-                  (click)="download(invoice)"
-                  [attr.aria-label]="
-                    'economy.invoice.downloadNamed' | transloco: { name: invoice.filename }
-                  "
-                >
-                  {{ 'economy.invoice.download' | transloco }}
-                </button>
+                @if (invoice.filename) {
+                  <button
+                    mat-button
+                    type="button"
+                    [disabled]="page().isSaving"
+                    (click)="download(invoice)"
+                    [attr.aria-label]="
+                      'economy.invoice.downloadNamed' | transloco: { name: invoice.filename }
+                    "
+                  >
+                    {{ 'economy.invoice.download' | transloco }}
+                  </button>
+                }
                 <button
                   mat-button
                   type="button"
@@ -184,7 +188,7 @@
         </ul>
         <h2>{{ (editing() ? 'economy.invoice.edit' : 'economy.invoice.add') | transloco }}</h2>
         @if (editing(); as invoice) {
-          <p>{{ invoice.filename }}</p>
+          <p>{{ invoice.filename ?? ('economy.invoice.emailEvidence' | transloco) }}</p>
         }
         <form class="invoice-form" [formGroup]="invoiceForm" (ngSubmit)="saveInvoice()">
           @if (!editing()) {

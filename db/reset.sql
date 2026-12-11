@@ -5,6 +5,8 @@
 begin;
 
 drop function if exists public.navi_demo_expenses();
+drop function if exists public.economy_original(uuid);
+drop schema if exists navi_economy cascade;
 drop schema if exists navi_pilot cascade;
 
 drop policy if exists documents_bucket_owner_only on storage.objects;
@@ -31,6 +33,11 @@ drop function if exists public.list_dwelling_floors(uuid);
 
 do $$
 begin
+  if exists (select 1 from pg_roles where rolname = 'hestia_navi_economy') then
+    revoke usage on schema public from hestia_navi_economy;
+    drop owned by hestia_navi_economy;
+    drop role hestia_navi_economy;
+  end if;
   if exists (select 1 from pg_roles where rolname = 'hestia_navi_reader') then
     revoke usage on schema auth, public from hestia_navi_reader;
     drop owned by hestia_navi_reader;

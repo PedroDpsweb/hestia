@@ -167,6 +167,50 @@ describe('Economy', () => {
     expect(harness.routeNativeElement?.querySelector('h1')?.textContent?.trim()).toBe('Parking');
   });
 
+  it('shows a Navi notice in normal Economy under the demo dwelling of the same owner', async () => {
+    const demo = { ...garage, name: 'Casa de Navi' };
+    invoices.push({
+      ...blankInvoice,
+      id: 'navi-confirmed-notice',
+      expense_group_id: parkingFee.id,
+      filename: null,
+      provider: 'Proveedor sintético',
+      period_start: '2026-11-01',
+      period_end: '2026-11-30',
+      amount_cents: 2345,
+      navi_economy_scope_id: 'navi-demo-scope',
+    });
+    service.load.mockImplementation(async () => ({
+      dwellings: [home, demo],
+      groups: [electricity, parkingFee],
+      invoices: [...invoices],
+    }));
+
+    const harness = await RouterTestingHarness.create();
+    const page = await harness.navigateByUrl('/economy', Economy);
+    page.month.setValue('2026-11');
+    harness.detectChanges();
+    expect(page.summary().dwellings).toEqual([
+      { ...home, cents: 4210 },
+      { ...demo, cents: 2345 },
+    ]);
+    const demoRow = harness.routeNativeElement
+      ?.querySelector('a[href="/economy/dwellings/garage"]')
+      ?.closest('li');
+    expect(demoRow?.textContent).toContain('Casa de Navi');
+    expect(demoRow?.textContent).toMatch(/23[.,]45/);
+
+    const group = await harness.navigateByUrl(
+      '/economy/dwellings/garage/expenses/parking-fee',
+      Economy,
+    );
+    expect(group.invoices().find(({ id }) => id === 'navi-confirmed-notice')?.filename).toBeNull();
+    const notice = [...harness.routeNativeElement!.querySelectorAll('li.record')].find((row) =>
+      row.textContent?.includes('Proveedor sintético'),
+    );
+    expect(notice?.querySelector('[aria-label*="download"]')).toBeNull();
+  });
+
   it('archives a PDF, completes its details later and totals both properties by issue date', async () => {
     const harness = await RouterTestingHarness.create();
     const page = await harness.navigateByUrl(

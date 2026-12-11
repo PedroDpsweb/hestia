@@ -14,7 +14,7 @@
     "month": "Month",
     "year": "Year",
     "total": "Total invoiced",
-    "basis": "Includes invoices with an amount and an issue date within the period."
+    "basis": "Counts invoices by issue date and confirmed notices by period start."
   },
   "group": {
     "title": "Expenses",
@@ -28,6 +28,7 @@
     "hasInvoices": "This expense has invoices and cannot be deleted."
   },
   "invoice": {
+    "emailEvidence": "Confirmed by email",
     "title": "Invoices",
     "empty": "There are no invoices yet.",
     "download": "Download PDF",

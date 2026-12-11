@@ -1,6 +1,6 @@
 # Economía
 
-_Date: 2026-12-08_
+_Date: 2026-12-11_
 _Status: requires author review_
 
 - El selector activa Economía. Desde una ficha conserva la vivienda, desde Inicio
@@ -19,13 +19,20 @@ _Status: requires author review_
   «Cargar archivo» abre el selector de PDF y muestra el nombre elegido. En móvil,
   los campos y las acciones quedan en filas separadas. El PDF original se descarga
   desde el historial con un enlace firmado.
-- El resumen suma por mes o año natural, según fecha de emisión, para cada vivienda
-  y para todas juntas. Las facturas sin importe o sin fecha se conservan en su
-  historial y no se incluyen en el total facturado.
+- El resumen suma por mes o año natural para cada vivienda y para todas juntas.
+  Las facturas ordinarias cuentan por fecha de emisión cuando tienen importe y fecha.
+  Los avisos confirmados por correo de Casa de Navi cuentan por inicio del período,
+  incluso si aún falta el PDF. Añadir el original conserva el mismo registro y su
+  imputación. Un aviso confirmado por correo no acredita el pago.
 - `expense_groups` representa el gasto con nombre libre. `invoices` conserva la
-  identidad de la factura, el importe en céntimos y los datos del PDF. El PDF vive
-  en el bucket privado `documents`, en la carpeta de facturas del propietario.
-  La vista Documentos sigue mostrando sus adjuntos actuales.
+  identidad de la factura, el importe en céntimos y los datos del PDF. Las facturas
+  ordinarias usan la carpeta privada del propietario en `documents`. La
+  [importación de Casa de Navi](../../../supabase/specs/contracts/navi-economy-import.md)
+  usa un grupo aprobado de la Economía habitual del propietario. Su permiso de
+  importación se limita a los registros de ese ámbito, aunque el propietario
+  tenga otras viviendas y facturas en la misma cuenta. Sus originales se guardan
+  en una tabla privada y la descarga aparece cuando hay PDF. La vista Documentos
+  sigue mostrando sus adjuntos actuales.
 - RLS aísla los registros y el bucket. Las claves compuestas impiden asociar
   facturas o gastos a otro propietario. Una vivienda con facturas no se borra
   en cascada para conservar los originales.
