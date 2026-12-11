@@ -1,0 +1,17 @@
+{
+  "title": "Casa de Navi · Importación",
+  "description": "Coteja el identificador con la solicitud de Navi antes de aprobar. Los importes confirmados por correo no acreditan el pago.",
+  "refresh": "Actualizar",
+  "unavailable": "El piloto de importación no está disponible para esta cuenta.",
+  "close": "Cerrar acceso",
+  "open": "Abrir acceso",
+  "requests": "Solicitudes de verificación",
+  "approve": "Aprobar 15 minutos",
+  "reject": "Rechazar",
+  "revoke": "Revocar",
+  "noRequests": "No hay solicitudes activas.",
+  "totals": "Coste importado por mes",
+  "withPdf": "Con PDF",
+  "emailEvidence": "Confirmado por correo",
+  "download": "Descargar PDF"
+}

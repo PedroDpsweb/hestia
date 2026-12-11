@@ -1,0 +1,88 @@
+<section class="demo">
+  <h1>{{ 'naviImport.title' | transloco }}</h1>
+  <p>{{ 'naviImport.description' | transloco }}</p>
+  <button mat-button type="button" [disabled]="page().busy" (click)="run('dashboard')">
+    {{ 'naviImport.refresh' | transloco }}
+  </button>
+  @if (page().failed) {
+    <p role="alert">{{ 'naviImport.unavailable' | transloco }}</p>
+  }
+  @if (page().dashboard; as dashboard) {
+    <button
+      mat-button
+      type="button"
+      [disabled]="page().busy"
+      (click)="setEnabled(!dashboard.enabled)"
+    >
+      {{ (dashboard.enabled ? 'naviImport.close' : 'naviImport.open') | transloco }}
+    </button>
+    <h2>{{ 'naviImport.requests' | transloco }}</h2>
+    @for (request of dashboard.requests; track request.id) {
+      <article class="expense">
+        <div>
+          <strong>{{ request.id }}</strong>
+          <p>{{ request.expires_at | date: 'shortTime' }}</p>
+        </div>
+        @if (request.state === 'pending') {
+          <button
+            mat-button
+            type="button"
+            [disabled]="page().busy"
+            (click)="run('approve', request.id)"
+          >
+            {{ 'naviImport.approve' | transloco }}
+          </button>
+          <button
+            mat-button
+            type="button"
+            [disabled]="page().busy"
+            (click)="run('reject', request.id)"
+          >
+            {{ 'naviImport.reject' | transloco }}
+          </button>
+        } @else {
+          <button
+            mat-button
+            type="button"
+            [disabled]="page().busy"
+            (click)="run('revoke', request.id)"
+          >
+            {{ 'naviImport.revoke' | transloco }}
+          </button>
+        }
+      </article>
+    } @empty {
+      <p>{{ 'naviImport.noRequests' | transloco }}</p>
+    }
+    <h2>{{ 'naviImport.totals' | transloco }}</h2>
+    @for (month of dashboard.totals | keyvalue; track month.key) {
+      <p>{{ month.key }} · {{ month.value / 100 | currency: 'EUR' }}</p>
+    }
+    <ul class="expenses">
+      @for (invoice of dashboard.items; track invoice.id) {
+        <li class="expense">
+          <div>
+            <strong>{{ invoice.provider }}</strong>
+            <p>{{ invoice.period_start }} – {{ invoice.period_end }}</p>
+            <p>
+              {{
+                (invoice.filename ? 'naviImport.withPdf' : 'naviImport.emailEvidence') | transloco
+              }}
+            </p>
+            @if (invoice.filename) {
+              <button
+                mat-button
+                type="button"
+                [disabled]="page().busy"
+                (click)="run('download', invoice.id)"
+              >
+                {{ 'naviImport.download' | transloco }}
+              </button>
+            }
+          </div>
+          <strong class="amount">{{ invoice.amount_cents / 100 | currency: 'EUR' }}</strong>
+        </li>
+      }
+    </ul>
+  }
+</section>

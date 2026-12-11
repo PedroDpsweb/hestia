@@ -14,7 +14,7 @@
     "month": "Mes",
     "year": "Año",
     "total": "Total facturado",
-    "basis": "Incluye facturas con importe y fecha de emisión dentro del período."
+    "basis": "Cuenta las facturas por fecha de emisión y los avisos confirmados por inicio del período."
   },
   "group": {
     "title": "Gastos",
@@ -28,6 +28,7 @@
     "hasInvoices": "Este gasto tiene facturas y no se puede borrar."
   },
   "invoice": {
+    "emailEvidence": "Confirmado por correo",
     "title": "Facturas",
     "empty": "Todavía no hay facturas.",
     "download": "Descargar PDF",

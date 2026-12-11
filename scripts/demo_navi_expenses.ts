@@ -227,7 +227,20 @@ try {
     readerFix.lastIndexOf('commit;'),
   );
   ok(schema.includes(readerFixBody));
-  await sql(schema.replace(canonicalPilot, '').replace(verificationBody, '').replace(readerFixBody, ''));
+  const economyMigration = await Deno.readTextFile(
+    'db/migrations/20261211150000_navi_economy_import.sql',
+  );
+  const economyBody = economyMigration.slice(
+    economyMigration.indexOf('create role'),
+    economyMigration.lastIndexOf('commit;'),
+  );
+  ok(schema.includes(economyBody));
+  await sql(
+    schema.replace(canonicalPilot, '').replace(verificationBody, '').replace(readerFixBody, '').replace(
+      economyBody,
+      '',
+    ),
+  );
   await sql(migration);
   await sql(verification);
   await sql(await Deno.readTextFile('db/demo/navi-hosted-privileges.sql'));
@@ -256,6 +269,7 @@ try {
     rollback;`);
 
   await sql('set role navi_test_migrator;\n' + readerFix);
+  await sql(economyMigration);
   const readerRights = await sql(`select
     has_schema_privilege('hestia_navi_reader', 'auth', 'USAGE'),
     has_schema_privilege('hestia_navi_reader', 'navi_pilot', 'CREATE'),

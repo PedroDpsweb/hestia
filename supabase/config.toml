@@ -3,3 +3,7 @@ project_id = "hestia"
 [functions.navi-expenses]
 # The handler verifies the pilot credential before it connects to Postgres.
 verify_jwt = false
+
+[functions.navi-economy-import]
+# The handler validates either an opaque pilot key or the existing Auth session.
+verify_jwt = false

@@ -1,0 +1,17 @@
+{
+  "title": "Navi home · Import",
+  "description": "Match the request ID with the Navi run before approving. Amounts confirmed by email do not establish payment.",
+  "refresh": "Refresh",
+  "unavailable": "The import pilot is unavailable for this account.",
+  "close": "Close access",
+  "open": "Open access",
+  "requests": "Verification requests",
+  "approve": "Approve for 15 minutes",
+  "reject": "Reject",
+  "revoke": "Revoke",
+  "noRequests": "No active requests.",
+  "totals": "Imported cost by month",
+  "withPdf": "With PDF",
+  "emailEvidence": "Confirmed by email",
+  "download": "Download PDF"
+}

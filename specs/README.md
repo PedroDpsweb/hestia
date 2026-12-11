@@ -14,6 +14,7 @@ describe; this folder holds what every area shares.
 | [guide.md](guide.md) | How specs are written, split, checked and kept true. |
 | [security-baseline.md](security-baseline.md) | The security rules this project follows, adapted to Supabase and Vercel. |
 | [Navi expenses pilot](../supabase/specs/contracts/navi-expenses.md) | Private API contract for the demo dwelling. |
+| [Importación de Economía para Navi](../supabase/specs/contracts/navi-economy-import.md) | Contrato del piloto de importación por API en Casa de Navi. |
 | [../frontend/specs/README.md](../frontend/specs/README.md) | The frontend's specs. |
 
 The database is described by [`db/schema.sql`](../db/schema.sql) itself; the spec layer

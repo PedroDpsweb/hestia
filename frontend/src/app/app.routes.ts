@@ -46,6 +46,13 @@ export const appRoutes: Routes = [
             (module) => module.naviDemoRoutes,
           ),
       },
+      {
+        path: 'demo/navi-economy',
+        loadChildren: () =>
+          import('@app/features/navi-demo/navi-import.routes').then(
+            (module) => module.naviImportRoutes,
+          ),
+      },
       { path: 'dwelling', pathMatch: 'full', redirectTo: 'dwellings' },
       {
         path: 'documents',

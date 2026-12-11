@@ -3,7 +3,7 @@ import { SupabaseService } from '@kernel/supabase/services/supabase.service';
 import { EconomyDwelling, ExpenseGroup, Invoice, InvoiceDetails } from './economy.model';
 
 const invoiceColumns =
-  'id,expense_group_id,filename,provider,issued_on,period_start,period_end,amount_cents';
+  'id,expense_group_id,filename,provider,issued_on,period_start,period_end,amount_cents,email_source';
 const maxPdfBytes = 10 * 1024 * 1024;
 
 @Injectable()
@@ -129,13 +129,30 @@ export class EconomyService {
   }
 
   async download(invoice: Invoice): Promise<void> {
+    if (!invoice.filename) return;
+    if (invoice.email_source) {
+      const { data, error } = await this.client.rpc('economy_original', {
+        target_invoice: invoice.id,
+      });
+      if (error || typeof data !== 'string') throw error ?? new Error('Missing PDF');
+      const bytes = Uint8Array.from(atob(data), (character) => character.charCodeAt(0));
+      const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+      this.triggerDownload(url, invoice.filename);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      return;
+    }
     const path = await this.invoicePath(invoice.id);
     const { data, error } = await this.bucket.createSignedUrl(path, 60, {
       download: invoice.filename,
     });
     if (error) throw error;
+    this.triggerDownload(data.signedUrl, invoice.filename);
+  }
+
+  private triggerDownload(url: string, filename: string) {
     const link = this.document.createElement('a');
-    link.href = data.signedUrl;
+    link.href = url;
+    link.download = filename;
     link.rel = 'noopener';
     link.click();
   }
