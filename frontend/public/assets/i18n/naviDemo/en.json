@@ -1,0 +1,19 @@
+{
+  "title": "Navi expense demo",
+  "description": "The demo dwelling contains fictional expenses for you to review.",
+  "recent": "Recent expenses",
+  "loading": "Loading demo expenses…",
+  "unavailable": "The demo is currently unavailable for this account.",
+  "error": "Demo expenses could not be loaded.",
+  "empty": "There are no demo expenses yet.",
+  "retry": "Retry",
+  "refresh": "Refresh expenses",
+  "period": "{{start}} to {{end}}",
+  "kind": {
+    "tax": "Tax",
+    "fee": "Fee",
+    "utility": "Utility",
+    "insurance_premium": "Insurance premium",
+    "other": "Other"
+  }
+}

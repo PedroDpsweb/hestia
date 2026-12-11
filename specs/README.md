@@ -13,6 +13,7 @@ describe; this folder holds what every area shares.
 | [domain/glossary.md](domain/glossary.md) | The product vocabulary: Spanish term, code identifier, database name. Read first. |
 | [guide.md](guide.md) | How specs are written, split, checked and kept true. |
 | [security-baseline.md](security-baseline.md) | The security rules this project follows, adapted to Supabase and Vercel. |
+| [Navi expenses pilot](../supabase/specs/contracts/navi-expenses.md) | Private API contract for the demo dwelling. |
 | [../frontend/specs/README.md](../frontend/specs/README.md) | The frontend's specs. |
 
 The database is described by [`db/schema.sql`](../db/schema.sql) itself; the spec layer

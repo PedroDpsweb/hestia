@@ -1,0 +1,5 @@
+project_id = "hestia"
+
+[functions.navi-expenses]
+# The handler verifies the pilot credential before it connects to Postgres.
+verify_jwt = false

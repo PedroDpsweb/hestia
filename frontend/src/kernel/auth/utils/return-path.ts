@@ -14,6 +14,7 @@ export function authReturnPath(path: string | null | undefined): string | null {
     (path === '/dwellings' ||
       path === '/dwellings?add=true' ||
       path === '/documents' ||
+      path === '/demo/navi-expenses' ||
       path === '/economy/dwellings?add=true' ||
       dwellingPath.test(path) ||
       economyPath.test(path))
