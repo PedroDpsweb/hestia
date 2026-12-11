@@ -25,4 +25,25 @@ describe('Economy monthly costs', () => {
     expect(billedCents([{ ...notice, filename: 'original.pdf' }, ordinary], '2026-11')).toBe(2345);
     expect(billedCents([notice, ordinary], '2026-12')).toBe(7500);
   });
+  it('totals owner notices for each period without adding their PDF separately', () => {
+    const notices: Invoice[] = Array.from({ length: 11 }, (_, index) => {
+      const month = String(index + 1).padStart(2, '0');
+      return {
+        id: month,
+        expense_group_id: 'internet',
+        owner_email_notice: true,
+        provider: 'Synthetic provider',
+        filename: null,
+        issued_on: null,
+        period_start: `2026-${month}-01`,
+        period_end: `2026-${month}-28`,
+        amount_cents: 2400,
+      };
+    });
+    expect(billedCents(notices, '2026')).toBe(26400);
+    expect(billedCents(notices, '2026-01')).toBe(2400);
+    expect(billedCents(notices, '2026-12')).toBe(0);
+    notices[0].invoice_notice_originals = { filename: 'original.pdf', sha256: '0'.repeat(64) };
+    expect(billedCents(notices, '2026')).toBe(26400);
+  });
 });

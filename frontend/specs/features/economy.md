@@ -21,9 +21,14 @@ _Status: requires author review_
   desde el historial con un enlace firmado.
 - El resumen suma por mes o año natural para cada vivienda y para todas juntas.
   Las facturas ordinarias cuentan por fecha de emisión cuando tienen importe y fecha.
-  Los avisos confirmados por correo de Casa de Navi cuentan por inicio del período,
-  incluso si aún falta el PDF. Añadir el original conserva el mismo registro y su
-  imputación. Un aviso confirmado por correo no acredita el pago.
+  Los avisos confirmados por correo cuentan por inicio del período, incluso si
+  aún falta el PDF. Añadir el original conserva el mismo registro y su imputación.
+  Un aviso confirmado por correo no acredita el pago. El resumen muestra
+  «Faltan facturas» si en el período hay algún original pendiente; el gasto y el
+  aviso afectados muestran «Sin adjuntar factura».
+- El titular puede registrar [avisos de factura](invoice-notices.md) desde su
+  gasto, con proveedor, importe y período conocidos. Puede añadir su original
+  después en el bucket privado. La deduplicación se mantiene al vincular el PDF.
 - `expense_groups` representa el gasto con nombre libre. `invoices` conserva la
   identidad de la factura, el importe en céntimos y los datos del PDF. Las facturas
   ordinarias usan la carpeta privada del propietario en `documents`. La

@@ -17,17 +17,25 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Actions, Store, ofActionSuccessful } from '@ngxs/store';
 import {
+  AttachInvoiceOriginal,
   CreateExpenseGroup,
   DeleteExpenseGroup,
   DownloadInvoice,
   LoadEconomy,
   RenameExpenseGroup,
   SaveInvoice,
+  SaveInvoiceNotice,
 } from './economy.actions';
 import { spaceCardOrder } from '@shared/space-cards/space-card-order';
 import { SpaceIcon } from '@shared/space-cards/space-icon';
 import { SpaceOrderHandle } from '@shared/space-cards/space-order-handle';
-import { ExpenseGroup, Invoice, billedCents } from './economy.model';
+import {
+  ExpenseGroup,
+  Invoice,
+  billedCents,
+  invoiceFilename,
+  invoiceInPeriod,
+} from './economy.model';
 import { EconomyQuery } from './economy.query';
 
 @Component({
@@ -84,7 +92,20 @@ export class Economy {
   readonly invoices = computed(() =>
     this.page()
       .invoices.filter(({ expense_group_id }) => expense_group_id === this.group()?.id)
-      .sort((left, right) => (right.issued_on ?? '').localeCompare(left.issued_on ?? '')),
+      .sort((left, right) =>
+        (right.issued_on ?? right.period_start ?? '').localeCompare(
+          left.issued_on ?? left.period_start ?? '',
+        ),
+      ),
+  );
+  readonly invoiceFilename = invoiceFilename;
+  readonly groupsMissingOriginals = computed(
+    () =>
+      new Set(
+        this.page()
+          .invoices.filter((invoice) => !invoiceFilename(invoice))
+          .map(({ expense_group_id }) => expense_group_id),
+      ),
   );
   readonly month = this.formBuilder.control(this.localMonth, Validators.required);
   readonly year = this.formBuilder.control(this.now.getFullYear(), [
@@ -121,7 +142,17 @@ export class Economy {
       ...dwelling,
       cents: validPeriod ? billedCents(invoicesByDwelling.get(dwelling.id) ?? [], period) : 0,
     }));
-    return { dwellings, total: dwellings.reduce((total, dwelling) => total + dwelling.cents, 0) };
+    return {
+      dwellings,
+      total: dwellings.reduce((total, dwelling) => total + dwelling.cents, 0),
+      missingOriginal:
+        validPeriod &&
+        dwellings.some(({ id }) =>
+          (invoicesByDwelling.get(id) ?? []).some(
+            (invoice) => invoiceInPeriod(invoice, period) && !invoiceFilename(invoice),
+          ),
+        ),
+    };
   });
 
   readonly groupForm = this.formBuilder.group({
@@ -138,6 +169,8 @@ export class Economy {
     ]),
   });
   readonly editing = signal<Invoice | null>(null);
+  readonly noticeMode = signal(false);
+  readonly attachingOriginal = computed(() => this.editing()?.owner_email_notice === true);
   readonly file = signal<File | null>(null);
   private readonly invoiceFile = viewChild<ElementRef<HTMLInputElement>>('invoiceFile');
   readonly formError = signal<string | null>(null);
@@ -150,12 +183,22 @@ export class Economy {
     });
     inject(Actions)
       .pipe(
-        ofActionSuccessful(CreateExpenseGroup, RenameExpenseGroup, DeleteExpenseGroup, SaveInvoice),
+        ofActionSuccessful(
+          CreateExpenseGroup,
+          RenameExpenseGroup,
+          DeleteExpenseGroup,
+          SaveInvoice,
+          SaveInvoiceNotice,
+          AttachInvoiceOriginal,
+        ),
         takeUntilDestroyed(),
       )
       .subscribe((action) => {
-        if (action instanceof SaveInvoice) {
+        if (action instanceof SaveInvoice || action instanceof AttachInvoiceOriginal) {
           this.resetInvoice();
+        } else if (action instanceof SaveInvoiceNotice) {
+          this.resetInvoice();
+          this.noticeMode.set(true);
         } else if (action instanceof DeleteExpenseGroup && this.deletingGroup()?.id === action.id) {
           this.deleteDialog().nativeElement.close();
           void this.router.navigate(['/economy/dwellings', this.dwellingId()]);
@@ -207,7 +250,13 @@ export class Economy {
     this.formError.set(null);
   }
 
+  openNotice(): void {
+    this.resetInvoice();
+    this.noticeMode.set(true);
+  }
+
   editInvoice(invoice: Invoice): void {
+    this.resetInvoice();
     this.editing.set(invoice);
     this.formError.set(null);
     this.invoiceForm.reset({
@@ -221,6 +270,7 @@ export class Economy {
 
   resetInvoice(): void {
     this.editing.set(null);
+    this.noticeMode.set(false);
     this.file.set(null);
     const input = this.invoiceFile()?.nativeElement;
     if (input) input.value = '';
@@ -234,8 +284,19 @@ export class Economy {
     const file = this.file();
     const { provider, issuedOn, periodStart, periodEnd, amount } = this.invoiceForm.getRawValue();
     if (!group || this.invoiceForm.invalid) return;
-    if (!id && (!file || file.size > 10 * 1024 * 1024)) {
+    if (
+      (this.attachingOriginal() || (!id && !this.noticeMode())) &&
+      (!file || file.size > 10 * 1024 * 1024)
+    ) {
       this.formError.set('economy.invoice.fileError');
+      return;
+    }
+    if (id && this.attachingOriginal() && file) {
+      this.store.dispatch(new AttachInvoiceOriginal(id, file));
+      return;
+    }
+    if (this.noticeMode() && (!provider.trim() || !periodStart || !periodEnd || amount === null)) {
+      this.formError.set('economy.invoice.noticeRequired');
       return;
     }
     if (periodStart && periodEnd && periodEnd < periodStart) {
@@ -243,19 +304,17 @@ export class Economy {
       return;
     }
     this.formError.set(null);
+    const details = {
+      provider: provider.trim() || null,
+      issued_on: issuedOn || null,
+      period_start: periodStart || null,
+      period_end: periodEnd || null,
+      amount_cents: amount === null ? null : Math.round(amount * 100),
+    };
     this.store.dispatch(
-      new SaveInvoice(
-        group.id,
-        {
-          provider: provider.trim() || null,
-          issued_on: issuedOn || null,
-          period_start: periodStart || null,
-          period_end: periodEnd || null,
-          amount_cents: amount === null ? null : Math.round(amount * 100),
-        },
-        file,
-        id,
-      ),
+      this.noticeMode()
+        ? new SaveInvoiceNotice(group.id, details)
+        : new SaveInvoice(group.id, details, file, id),
     );
   }
 

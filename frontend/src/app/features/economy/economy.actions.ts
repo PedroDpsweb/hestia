@@ -39,3 +39,19 @@ export class DownloadInvoice {
   static readonly type = '[Economy] Download invoice';
   constructor(readonly invoice: Invoice) {}
 }
+
+export class SaveInvoiceNotice {
+  static readonly type = '[Economy] Save invoice notice';
+  constructor(
+    readonly groupId: string,
+    readonly details: InvoiceDetails,
+  ) {}
+}
+
+export class AttachInvoiceOriginal {
+  static readonly type = '[Economy] Attach invoice original';
+  constructor(
+    readonly invoiceId: string,
+    readonly file: File,
+  ) {}
+}
