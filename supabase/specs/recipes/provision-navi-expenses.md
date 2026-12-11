@@ -44,3 +44,27 @@ python3 scripts/provision_navi_expenses.py --cleanup-expired-hestia
 Cleanup rejects an active reservation and any different dwelling or active
 persistent scope. It removes only this helper's temporary credential names and
 synthetic verification rows. Rerun `--verify-hestia` after cleanup if needed.
+
+## Update an already provisioned reader
+
+For an installation that already has the original pilot migration and the verification
+window, apply only the additive [reader migration](../../../db/migrations/20261211140000_navi_reader_use_verified_jwt.sql).
+It changes the scope policy and replaces the projection without changing its owner,
+privileges, scope rows, verification deadline, login, or function secrets.
+
+```sh
+supabase db query --remote=yjmbaqjntcnqmjtcaqif \
+  --file db/migrations/20261211140000_navi_reader_use_verified_jwt.sql --yes
+```
+
+If the verification helper is still waiting and its window is open, refresh the existing
+signed-in demo page and enter the displayed code in the same terminal. If the window
+ended, allow the previous helper to finish cleanup before starting a new verification.
+The migration needs no frontend or Edge Function deployment.
+
+The local regression test reproduces the hosted Auth schema ownership and the old
+`42501` error. Run it from the repository root:
+
+```sh
+deno run --allow-read --allow-run=docker,deno --allow-net=127.0.0.1 scripts/demo_navi_expenses.ts
+```

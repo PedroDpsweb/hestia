@@ -27,6 +27,7 @@ SECRET_NAMES = ('NAVI_DATABASE_URL', 'NAVI_TOKEN_SHA256')
 PILOT_MIGRATIONS = (
     ('pilot', '20261211_navi_expenses_pilot.sql'),
     ('verification', '20261211130000_navi_expenses_verification_window.sql'),
+    ('reader_jwt', '20261211140000_navi_reader_use_verified_jwt.sql'),
 )
 
 
@@ -87,7 +88,10 @@ def schema_flags():
       select to_regclass('navi_pilot.scope') is not null as pilot,
         exists (select 1 from pg_attribute
           where attrelid = to_regclass('navi_pilot.scope')
-            and attname = 'verification_until' and not attisdropped) as verification
+            and attname = 'verification_until' and not attisdropped) as verification,
+        exists (select 1 from pg_policy
+          where polrelid = to_regclass('navi_pilot.scope') and polname = 'navi_scope_reader'
+            and strpos(pg_get_expr(polqual, polrelid), 'request.jwt.claims') > 0) as reader_jwt
     """, read_only=True))
     return result[0]
 
@@ -116,7 +120,7 @@ def install_schema():
     for field, filename in PILOT_MIGRATIONS:
         if not flags[field]:
             sql('Apply the pilot migration', (ROOT / 'db/migrations' / filename).read_text())
-    if schema_flags() != {'pilot': True, 'verification': True}:
+    if not all(schema_flags().get(field) is True for field, _ in PILOT_MIGRATIONS):
         raise ProvisionError('Pilot schema was not confirmed')
 
 

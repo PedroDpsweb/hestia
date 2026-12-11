@@ -49,3 +49,9 @@ parameters and uses a read-only role subject to forced RLS. The same disabled-by
 grant binds one verified Hestia account from the existing Google login by its Auth user ID.
 Other accounts cannot read the demo. The separate fixture owner and dwelling keep demo
 expenses out of the reader's ordinary dwellings and accounting.
+
+PostgREST validates the caller's JWT and supplies its claims in a transaction-local
+setting. The scope policy reads the authenticated subject from this setting. The
+private projection runs as the restricted reader role and checks for a scope row visible
+under that policy. This keeps authorization inside RLS and works with the Auth schema
+privileges provided by hosted Supabase.

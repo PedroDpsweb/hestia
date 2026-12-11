@@ -206,7 +206,11 @@ try {
     migration.indexOf('create role'),
     migration.lastIndexOf('commit;'),
   );
-  ok(schema.includes(migrationBody), 'canonical schema and deployment migration must agree');
+  const canonicalPilot = migrationBody.replace(
+    'grant usage on schema auth, public to hestia_navi_reader;',
+    'grant usage on schema public to hestia_navi_reader;',
+  );
+  ok(schema.includes(canonicalPilot), 'canonical schema and deployment migration must agree');
   const verification = await Deno.readTextFile(
     'db/migrations/20261211130000_navi_expenses_verification_window.sql',
   );
@@ -215,9 +219,52 @@ try {
     verification.lastIndexOf('commit;'),
   );
   ok(schema.includes(verificationBody), 'verification window migration and canonical schema must agree');
-  await sql(schema.replace(migrationBody, '').replace(verificationBody, ''));
+  const readerFix = await Deno.readTextFile(
+    'db/migrations/20261211140000_navi_reader_use_verified_jwt.sql',
+  );
+  const readerFixBody = readerFix.slice(
+    readerFix.indexOf('-- PostgREST'),
+    readerFix.lastIndexOf('commit;'),
+  );
+  ok(schema.includes(readerFixBody));
+  await sql(schema.replace(canonicalPilot, '').replace(verificationBody, '').replace(readerFixBody, ''));
   await sql(migration);
   await sql(verification);
+  await sql(await Deno.readTextFile('db/demo/navi-hosted-privileges.sql'));
+
+  const demoReaderId = '71000000-0000-4000-8000-000000000003';
+  const demoReader = JSON.stringify({ role: 'authenticated', sub: demoReaderId });
+  const otherOwner = JSON.stringify({
+    role: 'authenticated',
+    sub: '71000000-0000-4000-8000-000000000002',
+  });
+  const fixtureSql = await Deno.readTextFile('db/demo/navi-expenses.sql');
+  await sql(`begin;
+    ${fixtureSql}
+    update navi_pilot.scope set verification_id = gen_random_uuid(),
+      verification_until = statement_timestamp() + interval '15 minutes', verification_ready = true;
+    set local role authenticated;
+    set local request.jwt.claims = '${demoReader}';
+    do $$
+    begin
+      perform 1 from public.navi_demo_expenses();
+      raise exception 'legacy reader unexpectedly has Auth access';
+    exception when insufficient_privilege then
+      if sqlerrm <> 'permission denied for schema auth' then raise; end if;
+    end
+    $$;
+    rollback;`);
+
+  await sql('set role navi_test_migrator;\n' + readerFix);
+  const readerRights = await sql(`select
+    has_schema_privilege('hestia_navi_reader', 'auth', 'USAGE'),
+    has_schema_privilege('hestia_navi_reader', 'navi_pilot', 'CREATE'),
+    (select rolbypassrls or rolcanlogin from pg_roles where rolname = 'hestia_navi_reader'),
+    (select pg_get_userbyid(proowner) from pg_proc where oid = 'navi_pilot.read_expenses()'::regprocedure);`);
+  equal(readerRights, 'f|f|f|hestia_navi_reader');
+  console.log(
+    'Hosted privilege replica: old reader returned 42501 and restricted migration role applied the fix',
+  );
   ok((await sql(verify)).includes('RLS isolation verified'));
   await sql(reset);
   await sql(reset);
@@ -225,7 +272,7 @@ try {
   ok((await sql(verify)).includes('RLS isolation verified'));
   console.log('Postgres schema, additive migration, reset/rebuild and repository RLS checks passed');
 
-  await sql(await Deno.readTextFile('db/demo/navi-expenses.sql'));
+  await sql(fixtureSql);
   await sql(
     `set log_min_error_statement = 'panic';
     alter role hestia_navi login password '${databasePassword}';`,
@@ -238,13 +285,13 @@ try {
 
   await expect(url, token, list, 403, 'disabled');
   equal(await sql('select count(*) from navi_pilot.daily_quota;'), '0');
-  const demoReader = JSON.stringify({ sub: '71000000-0000-4000-8000-000000000003' });
-  const otherOwner = JSON.stringify({ sub: '71000000-0000-4000-8000-000000000002' });
   await checkReader(demoReader, false, 0);
   await sql(`update navi_pilot.scope set verification_id = gen_random_uuid(),
     verification_until = statement_timestamp() + interval '15 minutes', verification_ready = true;`);
   await checkReader(demoReader, true, 0);
   await checkReader(otherOwner, false, 1);
+  await checkReader('{}', false, 0);
+  await checkReader(JSON.stringify({ sub: demoReaderId, role: 'anon' }), false, 0);
   await expect(url, token, list, 200);
   equal(await sql('select enabled from navi_pilot.scope;'), 'f');
   await sql(
