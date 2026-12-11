@@ -17,6 +17,22 @@ export class SignInWithGoogle {
   constructor(readonly returnTo: string | null = null) {}
 }
 
+export class SignInAsNavi {
+  static readonly type = `${KEY_STATE} Sign in as Navi`;
+
+  #password: string;
+
+  constructor(password: string) {
+    this.#password = password;
+  }
+
+  takePassword(): string {
+    const password = this.#password;
+    this.#password = '';
+    return password;
+  }
+}
+
 export class SignOut {
   static readonly type = `${KEY_STATE} Sign out`;
 }

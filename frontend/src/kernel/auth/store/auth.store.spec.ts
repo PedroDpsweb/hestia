@@ -4,9 +4,10 @@ import { firstValueFrom } from 'rxjs';
 import { aSignedInUser } from '@test/builders/signed-in-user.builder';
 import { SignedInUser } from '../models/signed-in-user.model';
 import { AuthService } from '../services/auth.service';
-import { RestoreSession, SignInWithGoogle, SignOut } from './auth.actions';
+import { RestoreSession, SignInAsNavi, SignInWithGoogle, SignOut } from './auth.actions';
 import { AuthQuery } from './auth.query';
 import { AuthStore } from './auth.store';
+import { NAVI_SIGN_IN_ERROR } from './auth.state';
 
 describe('AuthStore', () => {
   let store: Store;
@@ -18,6 +19,7 @@ describe('AuthStore', () => {
       userChangeListener = listener;
     }),
     signInWithGoogle: vi.fn<() => Promise<void>>(),
+    signInAsNavi: vi.fn<(password: string) => Promise<SignedInUser | null>>(),
     signOut: vi.fn<() => Promise<void>>(),
   };
 
@@ -100,5 +102,29 @@ describe('AuthStore', () => {
     expect(store.selectSnapshot(AuthQuery.isSignedIn)).toBe(true);
     expect(store.selectSnapshot(AuthQuery.error)).toBe('offline');
     expect(store.selectSnapshot(AuthQuery.isLoading)).toBe(false);
+  });
+  it('sets the normal session after the Navi action without serializing the password', async () => {
+    const navi = aSignedInUser({ displayName: 'Navi' });
+    authService.signInAsNavi.mockResolvedValue(navi);
+    const password = crypto.randomUUID();
+    const action = new SignInAsNavi(password);
+
+    expect(JSON.stringify(action)).toBe('{}');
+    await firstValueFrom(store.dispatch(action));
+
+    expect(authService.signInAsNavi).toHaveBeenCalledWith(password);
+    expect(action.takePassword()).toBe('');
+    expect(store.selectSnapshot(AuthQuery.user)).toEqual(navi);
+    expect(store.selectSnapshot(AuthQuery.isLoading)).toBe(false);
+  });
+
+  it('leaves the user signed out and uses a generic rejection message', async () => {
+    authService.signInAsNavi.mockRejectedValue(new Error('provider details'));
+
+    await firstValueFrom(store.dispatch(new SignInAsNavi(crypto.randomUUID())));
+
+    expect(store.selectSnapshot(AuthQuery.isSignedIn)).toBe(false);
+    expect(store.selectSnapshot(AuthQuery.isLoading)).toBe(false);
+    expect(store.selectSnapshot(AuthQuery.error)).toBe(NAVI_SIGN_IN_ERROR);
   });
 });

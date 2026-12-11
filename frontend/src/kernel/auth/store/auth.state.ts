@@ -7,6 +7,8 @@ export interface AuthStateModel {
   error: string | null;
 }
 
+export const NAVI_SIGN_IN_ERROR = 'shell.naviSignIn.error';
+
 export const INITIAL_AUTH_STATE: AuthStateModel = {
   user: null,
   returnPath: null,

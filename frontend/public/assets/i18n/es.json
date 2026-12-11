@@ -15,6 +15,12 @@
       "navigation": "Navegación principal",
       "dwellings": "Viviendas"
     },
+    "naviSignIn": {
+      "title": "Cuenta de prueba Navi",
+      "password": "Contraseña",
+      "submit": "Entrar como Navi",
+      "error": "No se pudo iniciar sesión como Navi. Comprueba la contraseña e inténtalo de nuevo."
+    },
     "home": {
       "welcome": "Hola, {{name}}.",
       "signInPrompt": "Entra para gestionar tu hogar.",

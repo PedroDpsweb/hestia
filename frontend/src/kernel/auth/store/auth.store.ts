@@ -4,11 +4,17 @@ import { AuthService } from '../services/auth.service';
 import {
   ClearAuthReturnPath,
   RestoreSession,
+  SignInAsNavi,
   SignInWithGoogle,
   SignOut,
   UserChanged,
 } from './auth.actions';
-import { AuthStateModel, INITIAL_AUTH_STATE, errorMessageOf } from './auth.state';
+import {
+  AuthStateModel,
+  INITIAL_AUTH_STATE,
+  NAVI_SIGN_IN_ERROR,
+  errorMessageOf,
+} from './auth.state';
 
 @State<AuthStateModel>({
   name: 'auth',
@@ -52,6 +58,27 @@ export class AuthStore {
     } catch (error) {
       patchState({ isLoading: false, error: errorMessageOf(error) });
     }
+  }
+
+  @Action(SignInAsNavi)
+  async signInAsNavi(
+    { getState, patchState }: StateContext<AuthStateModel>,
+    action: SignInAsNavi,
+  ): Promise<void> {
+    const password = action.takePassword();
+    if (!password || getState().user || getState().isLoading) return;
+
+    patchState({ isLoading: true, error: null });
+    try {
+      const user = await this.authService.signInAsNavi(password);
+      if (user) {
+        patchState({ user, returnPath: null, isLoading: false });
+        return;
+      }
+    } catch {
+      // Authentication failures share one public message.
+    }
+    patchState({ isLoading: false, error: NAVI_SIGN_IN_ERROR });
   }
 
   @Action(SignOut)
