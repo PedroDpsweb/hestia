@@ -207,8 +207,17 @@ try {
     migration.lastIndexOf('commit;'),
   );
   ok(schema.includes(migrationBody), 'canonical schema and deployment migration must agree');
-  await sql(schema.replace(migrationBody, ''));
+  const verification = await Deno.readTextFile(
+    'db/migrations/20261211130000_navi_expenses_verification_window.sql',
+  );
+  const verificationBody = verification.slice(
+    verification.indexOf('alter table'),
+    verification.lastIndexOf('commit;'),
+  );
+  ok(schema.includes(verificationBody), 'verification window migration and canonical schema must agree');
+  await sql(schema.replace(migrationBody, '').replace(verificationBody, ''));
   await sql(migration);
+  await sql(verification);
   ok((await sql(verify)).includes('RLS isolation verified'));
   await sql(reset);
   await sql(reset);
@@ -232,6 +241,22 @@ try {
   const demoReader = JSON.stringify({ sub: '71000000-0000-4000-8000-000000000003' });
   const otherOwner = JSON.stringify({ sub: '71000000-0000-4000-8000-000000000002' });
   await checkReader(demoReader, false, 0);
+  await sql(`update navi_pilot.scope set verification_id = gen_random_uuid(),
+    verification_until = statement_timestamp() + interval '15 minutes', verification_ready = true;`);
+  await checkReader(demoReader, true, 0);
+  await checkReader(otherOwner, false, 1);
+  await expect(url, token, list, 200);
+  equal(await sql('select enabled from navi_pilot.scope;'), 'f');
+  await sql(
+    "update navi_pilot.scope set verification_until = statement_timestamp() - interval '1 second';",
+  );
+  await checkReader(demoReader, false, 0);
+  await expect(url, token, list, 403, 'disabled');
+  await sql(
+    'update navi_pilot.scope set verification_id = null, verification_until = null, verification_ready = false;',
+  );
+  await sql('truncate navi_pilot.daily_quota;');
+  console.log('Temporary verification window: both routes allowed while open, both denied after expiry');
   await sql('update navi_pilot.scope set enabled = true;');
   await checkReader(demoReader, true, 0);
   await checkReader(otherOwner, false, 1);

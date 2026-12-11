@@ -71,3 +71,5 @@ against the disposable database. The test runtime serves only the Navi function.
 production project also needs a TLS connection with the restricted database login and a
 separate reader binding. Keep the scope disabled until provisioning and verification
 are complete.
+
+[Provision and verify the pilot on a Mac](provision-navi-expenses.md).
