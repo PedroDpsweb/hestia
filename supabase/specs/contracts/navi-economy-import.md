@@ -58,9 +58,12 @@ concede otros 15 minutos de acceso, con dos altas como máximo.
 
 Una cuenta de base de datos dedicada, sujeta a RLS, opera solo sobre Casa de Navi
 y su grupo fijado. El ámbito de Economía es independiente del piloto anterior.
-La configuración de la función fija aparte los IDs de vivienda y grupo. Una
-discrepancia con el ámbito inmutable bloquea incluso el panel. Pedro comprueba
-los IDs y aprueba la solicitud para ese destino. Cada solicitud conserva el ID
+En el transporte dedicado, la configuración de la función fija aparte los IDs de
+vivienda y grupo. Una discrepancia con el ámbito inmutable bloquea incluso el
+panel. El ensayo alojado obtiene los IDs de la fila única e inmutable después
+de cambiar al rol dedicado. El operador coteja los tres UUID con Economía
+antes de provisionar la fila. Pedro comprueba el destino y aprueba la solicitud
+para ese grupo. Cada solicitud conserva el ID
 del ámbito que la creó. Las filas importadas llevan esa misma procedencia.
 El rol omite las facturas ordinarias y las de otros orígenes o ámbitos, incluso
 en el grupo aprobado. El permiso se comprueba antes de acceder a Economía. El contador compartido admite hasta 100 operaciones autorizadas por

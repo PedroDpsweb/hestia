@@ -81,3 +81,63 @@ Con `get` puede consultar un ID del grupo autorizado. La clave no aparece en
 las muestras, los argumentos de la terminal ni las trazas. La conexión de
 Gmail, la verificación de su evidencia y un canal privado para ejecutar Navi
 con memoria y HTTPS forman parte de la prueba posterior.
+
+## Ensayo alojado sin secretos propios
+
+La selección de `hosted.ts` en `supabase/config.toml` activa el transporte
+de ensayo para el slug existente. El punto de entrada fija el origen
+público de Hestia, el origen de Auth y el host directo de Postgres. Usa las
+credenciales integradas en el servidor. No se necesitan variables nuevas
+para el destino, el origen web ni la conexión. Cambiar el punto de entrada
+a `index.ts` y redesplegar restaura el transporte dedicado, que sigue
+requiriendo la configuración de la sección anterior.
+
+La conexión integrada abre una sesión inicialmente privilegiada. En cada
+transacción, el controlador ejecuta `SET LOCAL ROLE hestia_navi_economy`
+y verifica el rol `NOLOGIN`, sin `BYPASSRLS` ni membresías heredables.
+Solo entonces consulta la fila de ámbito y llama a la operación
+parametrizada. El rol inicial se restaura al confirmar o revertir.
+La identidad de Postgres queda en el servidor y una ejecución arbitraria
+de código dentro del proceso aún tendría acceso a ella. El transporte
+rechaza discrepancias del host de Auth o Postgres y una falta de
+permisos. El destino sale exclusivamente del ámbito inmutable; la
+verificación independiente del propietario, vivienda y grupo es parte
+del aprovisionamiento por el operador.
+
+Desde un checkout de revisión, probar ambos transportes en aislamiento:
+
+```sh
+python3 scripts/demo_navi_economy_import.py --hosted-role
+python3 scripts/demo_navi_economy_import.py
+```
+
+### Verificación alojada después de aprobar el cambio
+
+1. El operador coteja los tres UUID con los enlaces y el grupo de
+   Economía normal y comprueba su relación con una consulta exacta por
+   ID. Confirma el esquema ya aplicado y que el rol de conexión
+   `postgres` puede usar `SET ROLE hestia_navi_economy`. En PostgreSQL
+   17, `pg_has_role('postgres', 'hestia_navi_economy', 'SET')` permite
+   verificarlo. Si falta ese permiso, el operador autorizado revisa
+   únicamente la membresía `hestia_navi_economy TO postgres` con
+   `SET TRUE, INHERIT FALSE`. El rol de Economía sigue en `NOLOGIN`.
+2. Si el ámbito está vacío, el operador inserta una única fila en
+   `navi_economy.scope(owner_id, dwelling_id, group_id, enabled)` con los
+   tres UUID verificados y `enabled=false`. Si ya existe debe coincidir
+   exactamente y estar apagada; cualquier discrepancia detiene la prueba.
+   No se reemplaza ni se redirige una fila existente.
+3. Desde la revisión aprobada, el operador despliega solo
+   `navi-economy-import` con `hosted.ts` y la configuración de JWT
+   versionada. Con la CLI autorizada del operador se puede usar
+   `supabase functions deploy navi-economy-import --remote=yjmbaqjntcnqmjtcaqif --use-api --yes`.
+   Comprobar `204` para el preflight del origen fijado,
+   `403` para un origen ajeno, `401` sin bearer y `403 disabled`
+   para un `get` con un UUID sintético y un bearer aleatorio solo en
+   memoria. `403 unavailable` indica un ámbito ausente. `503` obliga
+   a revisar en privado la URL directa, el TLS y el cambio de rol.
+4. Pedro abre [el panel](https://frontend-nine-nu-sarbrlf55y.vercel.app/demo/navi-economy)
+   con su sesión habitual, confirma el enlace al grupo Internet y
+   aprueba la solicitud de prueba. El operador manda por la API un único
+   aviso sintético, comprueba que aparece en Economía normal y apaga
+   el interruptor para revocar el acceso. Cualquier prueba posterior con
+   correo queda sujeta a verificación y aprobación separadas.

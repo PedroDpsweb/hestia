@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Exercise the import HTTP handler and PostgreSQL with synthetic fixture data."""
+import argparse
 import base64
 import concurrent.futures
 import hashlib
@@ -10,6 +11,7 @@ from pathlib import Path
 import secrets
 import socket
 import subprocess
+import tempfile
 import threading
 import time
 import urllib.error
@@ -27,6 +29,7 @@ MANUAL_INVOICE = '75500000-0000-4000-8000-000000000005'
 DEMO_DWELLING = '75500000-0000-4000-8000-000000000006'
 REAL_DWELLING = '75500000-0000-4000-8000-000000000007'
 SCOPE = '75500000-0000-4000-8000-000000000008'
+WEB_ORIGIN = 'https://frontend-nine-nu-sarbrlf55y.vercel.app'
 OTHER_DEMO_GROUP = '75500000-0000-4000-8000-000000000009'
 OTHER_OWNER_GROUP = '75500000-0000-4000-8000-000000000010'
 OTHER_DEMO_INVOICE = '75500000-0000-4000-8000-000000000011'
@@ -42,13 +45,16 @@ class SyntheticAuth(http.server.BaseHTTPRequestHandler):
             'Bearer reader.test.jwt': OWNER,
             'Bearer other.test.jwt': OTHER,
             'Bearer old-reader.test.jwt': READER,
+            'Bearer anonymous.test.jwt': OWNER,
         }.get(
             self.headers.get('Authorization')
         )
         self.send_response(200 if user else 401)
         self.send_header('Content-Type', 'application/json')
         self.end_headers()
-        self.wfile.write(json.dumps({'id': user, 'is_anonymous': False}).encode())
+        self.wfile.write(json.dumps({
+            'id': user, 'is_anonymous': self.headers.get('Authorization') == 'Bearer anonymous.test.jwt',
+        }).encode())
 
 
 def docker(args, payload=None, environment=None):
@@ -75,9 +81,11 @@ def wait_for(operation):
 
 
 def post(port, bearer, action, expected, **payload):
+    headers = {'Content-Type': 'application/json'}
+    if bearer:
+        headers['Authorization'] = 'Bearer ' + bearer
     req = urllib.request.Request(f'http://127.0.0.1:{port}/functions/v1/navi-economy-import',
-        data=json.dumps({'action': action, **payload}).encode(),
-        headers={'Content-Type': 'application/json', 'Authorization': 'Bearer ' + bearer})
+        data=json.dumps({'action': action, **payload}).encode(), headers=headers)
     try:
         with urllib.request.urlopen(req, timeout=15) as result:
             status, details = result.status, json.load(result)
@@ -113,11 +121,12 @@ def verify(port):
     outsider = 'other.test.jwt'
     token = secrets.token_urlsafe(32)
     digest = lambda item: hashlib.sha256(item.encode()).hexdigest()
-    candidate = {'kind': 'verified_supplier_notice', 'provider': 'Proveedor sintético',
+    candidate = {'kind': 'verified_supplier_notice', 'provider': "Fibra d'Oeste de prueba",
                  'amount_cents': 2345, 'period_start': '2026-11-01', 'period_end': '2026-11-30'}
     pdf = original_pdf(b'synthetic original')
     call = lambda bearer, action, expected, **kwargs: post(port, bearer, action, expected, **kwargs)[1]
 
+    call('', 'request', 401)
     call(outsider, 'switch', 403, enabled=True)
     call(outsider, 'dashboard', 403)
     call('old-reader.test.jwt', 'dashboard', 403)
@@ -126,6 +135,7 @@ def verify(port):
     assert {key: dashboard[key] for key in target} == target
     assert dashboard['items'] == [] and dashboard['totals'] == {}
     call('invalid.test.jwt', 'dashboard', 401)
+    call('anonymous.test.jwt', 'dashboard', 401)
     call(token, 'request', 403)
     call(owner, 'switch', 200, enabled=True)
 
@@ -158,7 +168,9 @@ def verify(port):
     assert sorted(status for status, _ in results) == [200] * 7 + [201]
     assert len({row['id'] for _, row in results}) == 1
     invoice_id = results[0][1]['id']
-    assert call(owner, 'dashboard', 200)['totals'] == {'2026-11': 2345}
+    scoped = call(owner, 'dashboard', 200)
+    assert scoped['totals'] == {'2026-11': 2345}
+    assert scoped['items'][0]['provider'] == candidate['provider']
     call(owner, 'download', 404, id=invoice_id)
     call(token, 'attach', 422, id=invoice_id, filename='original.pdf', pdf='eA==')
     assert call(token, 'get', 200, id=invoice_id)['evidence'] == 'email_confirmed'
@@ -226,10 +238,14 @@ def verify(port):
     return valid_token, invoice_id
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--hosted-role', action='store_true')
+    hosted = parser.parse_args().hosted_role
     auth = http.server.ThreadingHTTPServer(('127.0.0.1', 0), SyntheticAuth)
     thread = threading.Thread(target=auth.serve_forever, daemon=True)
     thread.start()
     worker = None
+    fixtures = None
     try:
         docker(['run','--rm','-d','--name',CONTAINER,'-p','127.0.0.1::5432','-e','POSTGRES_PASSWORD',
                 'postgres:17.7-alpine'], environment={**os.environ,'POSTGRES_PASSWORD':secrets.token_hex(20)})
@@ -243,8 +259,15 @@ def main():
         sql(migration)
         sql((ROOT/'db/demo/navi-expenses.sql').read_text())
         password = secrets.token_hex(24)
-        sql(f"""set log_min_error_statement='panic';
-          alter role hestia_navi_economy login password '{password}';
+        if hosted:
+            sql(f"""set log_min_error_statement='panic';
+              create role "postgres.test" login bypassrls password '{password}';
+              grant hestia_navi_economy to "postgres.test" with inherit false, set true;
+              grant select on public.invoices to "postgres.test";
+            """)
+        else:
+            sql(f"alter role hestia_navi_economy login password '{password}';")
+        sql(f"""
           insert into public.spaces (id, user_id, kind, name) values
             ('{DEMO_DWELLING}', '{OWNER}', 'dwelling', 'Casa de Navi de ejemplo'),
             ('{REAL_DWELLING}', '{OWNER}', 'dwelling', 'Vivienda real simulada');
@@ -288,36 +311,106 @@ def main():
         """)
         address = docker(['port',CONTAINER,'5432/tcp'])
 
-        def start_worker(dwelling, group):
+        fixtures = tempfile.TemporaryDirectory(prefix='hestia-economy-entrypoint-')
+        auth_origin = f'http://127.0.0.1:{auth.server_port}'
+
+        def start_worker(dwelling, group, *, wrong_database_host=False):
             with socket.socket() as sock:
                 sock.bind(('127.0.0.1', 0))
                 port = sock.getsockname()[1]
+            entrypoint = ROOT / 'supabase/functions/navi-economy-import/index.ts'
+            database_env = {
+                'NAVI_ECONOMY_DATABASE_URL': f'postgres://hestia_navi_economy:{password}@{address}/postgres',
+                'NAVI_ECONOMY_DWELLING_ID': dwelling, 'NAVI_ECONOMY_GROUP_ID': group,
+            }
+            if hosted:
+                database_env = {'SUPABASE_DB_URL': f'postgres://postgres.test:{password}@{address}/postgres'}
+                handler = entrypoint.with_name('handler.ts').as_uri()
+                entrypoint = Path(fixtures.name) / f'hosted-{port}.ts'
+                config = dict(mode='hosted', webOrigin=WEB_ORIGIN, authOrigin=auth_origin,
+                              databaseAuthority='127.0.0.1:1' if wrong_database_host else address,
+                              databaseUser='postgres.test')
+                entrypoint.write_text(
+                    f'import {{ serveEconomy }} from {json.dumps(handler)};\n'
+                    f'serveEconomy({json.dumps(config)});\n')
+            environment = {key: value for key, value in os.environ.items() if key not in (
+                'NAVI_ECONOMY_DATABASE_URL', 'NAVI_ECONOMY_DWELLING_ID', 'NAVI_ECONOMY_GROUP_ID',
+                'NAVI_ECONOMY_WEB_ORIGIN', 'SUPABASE_DB_URL',
+            )}
             process = subprocess.Popen(['deno','run','--frozen',
                 '--config=supabase/functions/navi-economy-import/deno.json',
-                '--allow-env','--allow-net=127.0.0.1','supabase/functions/navi-economy-import/index.ts'],
-                cwd=ROOT, env={**os.environ,
-                    'NAVI_ECONOMY_DATABASE_URL':f'postgres://hestia_navi_economy:{password}@{address}/postgres',
+                '--allow-env','--allow-net=127.0.0.1',str(entrypoint)],
+                cwd=ROOT, env={**environment, **database_env,
                     'NAVI_ECONOMY_LISTEN_HOST':'127.0.0.1','NAVI_ECONOMY_LISTEN_PORT':str(port),
-                    'NAVI_ECONOMY_DWELLING_ID':dwelling, 'NAVI_ECONOMY_GROUP_ID':group,
-                    'SUPABASE_URL':f'http://127.0.0.1:{auth.server_port}','SUPABASE_ANON_KEY':'synthetic-key'},
+                    'SUPABASE_URL':auth_origin,'SUPABASE_ANON_KEY':'synthetic-key'},
                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             return process, port
 
+        def check_origin(port, origin, status):
+            request = urllib.request.Request(
+                f'http://127.0.0.1:{port}/functions/v1/navi-economy-import',
+                method='OPTIONS', headers={'Origin': origin},
+            )
+            try:
+                response = urllib.request.urlopen(request, timeout=5)
+            except urllib.error.HTTPError as error:
+                response = error
+            with response:
+                assert response.status == status
+                assert response.headers.get('Access-Control-Allow-Origin') == (origin if status == 204 else None)
+
+        if hosted:
+            worker, wrong_port = start_worker(DEMO_DWELLING, GROUP, wrong_database_host=True)
+            wait_for(lambda: post(wrong_port, 'reader.test.jwt', 'dashboard', 503))
+            worker.terminate()
+            worker.wait(timeout=10)
+            sql('delete from navi_economy.scope;')
         worker, port = start_worker(DEMO_DWELLING, GROUP)
+        if hosted:
+            wait_for(lambda: post(port, 'reader.test.jwt', 'dashboard', 403))
+            post(port, secrets.token_urlsafe(32), 'request', 403)
+            assert sql('select count(*) from navi_economy.requests;') == '0'
+            sql(f"""insert into navi_economy.scope(id,owner_id,dwelling_id,group_id)
+              values ('{SCOPE}','{OWNER}','{DEMO_DWELLING}','{GROUP}');""")
+            check_origin(port, WEB_ORIGIN, 204)
+            check_origin(port, 'https://another-hestia.invalid', 403)
+            print('Empty scope, wrong database host and foreign browser origin fail closed.')
         wait_for(lambda: post(port, 'reader.test.jwt', 'dashboard', 200))
         token, invoice = verify(port)
-        worker.terminate()
-        worker.wait(timeout=10)
-        worker, wrong_port = start_worker(REAL_DWELLING, OTHER_GROUP)
-        wait_for(lambda: post(wrong_port, 'reader.test.jwt', 'dashboard', 403))
-        post(wrong_port, token, 'get', 403, id=invoice)
-        post(wrong_port, secrets.token_urlsafe(32), 'request', 403)
-        print('Wrong runtime pins to another dwelling/group of the same owner fail closed.')
+        if hosted:
+            for finish in ('commit', 'rollback'):
+                assert sql(f"""
+                    set session authorization "postgres.test";
+                    begin;
+                    set local role hestia_navi_economy;
+                    select current_user;
+                    {finish};
+                    select current_user;
+                """).splitlines() == ['hestia_navi_economy', 'postgres.test']
+            sql('grant hestia_navi_economy to "postgres.test" with inherit false, set false;')
+            post(port, 'reader.test.jwt', 'dashboard', 503)
+            sql('grant hestia_navi_economy to "postgres.test" with inherit false, set true;')
+            post(port, 'reader.test.jwt', 'dashboard', 200)
+            sql('alter role hestia_navi_economy bypassrls;')
+            post(port, 'reader.test.jwt', 'dashboard', 503)
+            sql('alter role hestia_navi_economy nobypassrls;')
+            post(port, 'reader.test.jwt', 'dashboard', 200)
+            print('Missing SET and unexpected BYPASSRLS fail closed; the existing pool recovers.')
+        else:
+            worker.terminate()
+            worker.wait(timeout=10)
+            worker, wrong_port = start_worker(REAL_DWELLING, OTHER_GROUP)
+            wait_for(lambda: post(wrong_port, 'reader.test.jwt', 'dashboard', 403))
+            post(wrong_port, token, 'get', 403, id=invoice)
+            post(wrong_port, secrets.token_urlsafe(32), 'request', 403)
+            print('Wrong runtime pins to another dwelling/group of the same owner fail closed.')
     finally:
         if worker:
             worker.terminate()
             worker.wait(timeout=10)
         subprocess.run(['docker','rm','-f',CONTAINER], capture_output=True, timeout=20)
+        if fixtures:
+            fixtures.cleanup()
         auth.shutdown()
         auth.server_close()
 
