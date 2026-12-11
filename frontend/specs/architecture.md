@@ -1,6 +1,6 @@
 # Frontend — architecture
 
-_Date: 2026-12-04_
+_Date: 2026-12-11_
 _Status: requires author review_
 
 How the Hestia app is wired. The pattern itself (Vertical Slice Architecture with a Shared
@@ -141,7 +141,7 @@ The only place in the corpus a version number appears. All pins are exact.
 
 | Package                                                                              | Version | Licence    |
 | ------------------------------------------------------------------------------------ | ------- | ---------- |
-| Node (`.nvmrc`, `engines`)                                                           | 26.13.1 | MIT        |
+| Node (`.nvmrc`, `engines`)                                                           | 26.15.0 | MIT        |
 | pnpm (`packageManager`)                                                              | 12.23.0 | MIT        |
 | Corepack (installed globally; Node no longer bundles it)                             | 0.36.0  | MIT        |
 | `@angular/core`, `common`, `compiler`, `forms`, `platform-browser`, `router`         | 22.3.0  | MIT        |
