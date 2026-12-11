@@ -12,16 +12,19 @@ export function connect() {
     throw new Error('Invalid pilot database configuration');
   }
 
-  return postgres(url.href, {
+  const options = {
     prepare: false,
     fetch_types: false,
     onnotice: () => {},
     ssl: isLocal ? false : { rejectUnauthorized: true },
     max: 4,
+    // Keep one in-flight query per socket on Edge Runtime and transaction poolers.
+    max_pipeline: 0,
     connect_timeout: 5,
     idle_timeout: 20,
     connection: { statement_timeout: 5000 },
-  });
+  };
+  return postgres(url.href, options);
 }
 
 type Database = ReturnType<typeof connect>;

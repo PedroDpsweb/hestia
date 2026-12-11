@@ -65,3 +65,9 @@ Provide the database URI and token digest to the function using project secrets 
 deliver the plaintext bearer to Navi using its approved secret store. The viewer needs
 only the existing Google sign-in. Never store either credential in source or use it in
 the browser.
+
+The release check can run the official self-hosted Envoy rules and Supabase Edge Runtime
+against the disposable database. The test runtime serves only the Navi function. The
+production project also needs a TLS connection with the restricted database login and a
+separate reader binding. Keep the scope disabled until provisioning and verification
+are complete.

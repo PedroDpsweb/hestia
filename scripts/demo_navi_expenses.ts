@@ -126,6 +126,33 @@ async function expect(
   return body;
 }
 
+async function checkReader(identity: string, enabled: boolean, ordinaryExpenses: number) {
+  await sql(`
+    set role authenticated;
+    set request.jwt.claims = '${identity}';
+    do $$
+    declare visible_count integer;
+    begin
+      if (select count(*) from public.expenses) <> ${ordinaryExpenses} then
+        raise exception 'ordinary accounting scope changed';
+      end if;
+      begin
+        select count(*) into visible_count from public.navi_demo_expenses();
+        if visible_count <> 20 or not ${enabled} then
+          raise exception 'unexpected demo read access';
+        end if;
+        if not exists (select 1 from public.navi_demo_expenses() where description = 'Demo electricity')
+           or exists (select 1 from public.navi_demo_expenses() where description = 'Other owner fixture') then
+          raise exception 'unexpected rows in demo projection';
+        end if;
+      exception when sqlstate 'PT403' then
+        if ${enabled} then raise; end if;
+      end;
+    end
+    $$;
+  `);
+}
+
 const list = { action: 'list' };
 const summary = { action: 'summary', month: '2026-11' };
 const sample = {
@@ -204,32 +231,6 @@ try {
   equal(await sql('select count(*) from navi_pilot.daily_quota;'), '0');
   const demoReader = JSON.stringify({ sub: '71000000-0000-4000-8000-000000000003' });
   const otherOwner = JSON.stringify({ sub: '71000000-0000-4000-8000-000000000002' });
-  async function checkReader(identity: string, enabled: boolean, ordinaryExpenses: number) {
-    await sql(`
-      set role authenticated;
-      set request.jwt.claims = '${identity}';
-      do $$
-      declare visible_count integer;
-      begin
-        if (select count(*) from public.expenses) <> ${ordinaryExpenses} then
-          raise exception 'ordinary accounting scope changed';
-        end if;
-        begin
-          select count(*) into visible_count from public.navi_demo_expenses();
-          if visible_count <> 20 or not ${enabled} then
-            raise exception 'unexpected demo read access';
-          end if;
-          if not exists (select 1 from public.navi_demo_expenses() where description = 'Demo electricity')
-             or exists (select 1 from public.navi_demo_expenses() where description = 'Other owner fixture') then
-            raise exception 'unexpected rows in demo projection';
-          end if;
-        exception when sqlstate 'PT403' then
-          if ${enabled} then raise; end if;
-        end;
-      end
-      $$;
-    `);
-  }
   await checkReader(demoReader, false, 0);
   await sql('update navi_pilot.scope set enabled = true;');
   await checkReader(demoReader, true, 0);
