@@ -7,3 +7,5 @@ verify_jwt = false
 [functions.navi-economy-import]
 # The handler validates either an opaque pilot key or the existing Auth session.
 verify_jwt = false
+# Opt into the hosted trial by selecting its entrypoint. Use index.ts to revert transport.
+entrypoint = './functions/navi-economy-import/hosted.ts'
